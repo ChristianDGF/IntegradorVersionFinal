@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/Tnavigation :: commonHead('Verificación requerida')}"></head>
+
+<!-- Fuente moderna (opcional) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+    :root { --fg:#0f172a; --accent:#2563eb; }
+    html, body { height:100%; }
+    body {
+        margin:0;
+        font-family: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        background:#f8fafc;
+    }
+
+    /* Shell con sidebar a la izquierda y contenido a la derecha */
+    .app-shell {
+        min-height: 100vh;
+        display: flex;
+    }
+
+    /* Área de contenido: ocupa todo y centra vertical/horizontal SIEMPRE */
+    .content {
+        flex: 1;
+        min-height: 100vh;
+        width: 100%;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+    }
+
+    .panel { text-align: center; }
+
+    .title {
+        margin: 0 0 24px;
+        font-size: clamp(22px, 3vw, 32px);
+        font-weight: 700;
+        color: var(--fg);
+        line-height: 1.25;
+        letter-spacing: .2px;
+        /* sombra suave del texto */
+        text-shadow: 0 8px 30px rgba(0,0,0,.15);
+    }
+
+    .btn {
+        appearance: none; border: 0; cursor: pointer;
+        padding: 14px 32px; border-radius: 14px;
+        background: var(--accent); color: #fff;
+        font-weight: 700; font-size: 16px;
+        box-shadow: 0 12px 24px rgba(37,99,235,.25);
+        transition: transform .15s ease, box-shadow .2s ease, background .2s ease;
+    }
+    .btn:hover  { transform: translateY(-1px); box-shadow: 0 16px 28px rgba(37,99,235,.32); }
+    .btn:active { transform: translateY(0);    box-shadow: 0 10px 20px rgba(37,99,235,.28); }
+
+    .flash-layer{
+        position: fixed;
+        top: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(92vw, 720px);
+        z-index: 2147483647;       /* por encima de todo */
+        pointer-events: none;      /* no bloquea clics al fondo */
+    }
+    .flash{
+        pointer-events: auto;      /* sí permite clic en el botón cerrar */
+        margin: 8px 0;
+        padding: 12px 16px;
+        border-radius: 12px;
+        font-weight: 600;
+        text-align: center;
+        box-shadow: 0 12px 28px rgba(0,0,0,.12);
+        backdrop-filter: blur(6px);
+        animation: toast-in .18s ease-out;
+    }
+    .flash.ok{
+        background: rgba(236, 253, 245, .95);
+        color: #065f46;
+    }
+    .flash.error{
+        background: rgba(254, 242, 242, .95);
+        color: #991b1b;
+    }
+    .flash.info{
+        background: rgba(239, 246, 255, .95); /* azul muy claro */
+        color: #1e40af;                       /* azul 800 */
+        /* opcional: un borde para énfasis */
+        border-left: 4px solid #3b82f6;       /* azul 500 */
+    }
+    .flash .close{
+        margin-left: 12px;
+        background: transparent;
+        border: 0;
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+        color: inherit;
+    }
+    @keyframes toast-in{
+        from{ transform: translate(-50%, -8px); opacity: 0; }
+        to  { transform: translate(-50%, 0);    opacity: 1; }
+    }
+</style>
+
+<body class="bg-gray-50 font-sans antialiased">
+<div class="app-shell">
+    <!-- Sidebar -->
+    <div th:replace="~{fragments/Cnavigation :: sidebar('solicitudes', ${usuario})}"></div>
+
+    <!-- Contenido centrado -->
+    <main class="content">
+        <div class="panel">
+            <p class="title">Llene la información en su perfil y solicite verificación.</p>
+
+            <form th:action="@{/clt/verificacion/solicitar}" method="post">
+                <input type="hidden" th:name="${_csrf?.parameterName}" th:value="${_csrf?.token}">
+                <button type="submit" class="btn">Verificar</button>
+            </form>
+        </div>
+    </main>
+</div>
+<div class="flash-layer" aria-live="polite" aria-atomic="true">
+    <div th:if="${ok}"    class="flash ok"    role="alert">
+        [[${ok}]]
+    </div>
+    <div th:if="${info}" class="flash info" role="status">
+        [[${info}]]
+    </div>
+    <div th:if="${error}" class="flash error" role="alert">
+        [[${error}]]
+    </div>
+</div>
+</body>
+</html>

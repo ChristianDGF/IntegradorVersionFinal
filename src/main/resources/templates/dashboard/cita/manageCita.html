@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="fragments/navigation :: commonHead('Gestión de Citas')"></head>
+<body class="bg-gray-50 font-sans">
+<div class="flex h-screen">
+    <!-- Sidebar Navigation Component -->
+    <div th:replace="${#authentication.principal.rol != null and #authentication.principal.rol.equalsIgnoreCase('tecnico')} ? ~{fragments/Tnavigation :: sidebar('agenda')} : ~{fragments/navigation :: sidebar('solicitudes')}"></div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <!-- Header -->
+        <div class="bg-white border-b border-gray-200 px-4 lg:px-6 py-6" style="height: 6.5rem;">
+            <div class="flex items-center justify-between h-full">
+                <div>
+                    <h2 class="text-xl lg:text-2xl font-bold text-gray-800">Gestión de Cita</h2>
+                    <p class="text-gray-600 mt-1 text-sm lg:text-base">Administra reportes por equipo médico</p>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <a th:href="'/solicitud/visualizar/' + ${solicitud.codigoSolicitud}"
+                       class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors text-sm font-medium">
+                        <i class="fas fa-arrow-left"></i>
+                        <span>Volver a Solicitud</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Content Area -->
+        <div class="p-6 overflow-auto flex-1 space-y-6 bg-gray-50">
+            <!-- Notifications -->
+            <div th:if="${successMessage}" class="bg-green-50 border border-green-200 rounded-lg p-4">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-check-circle text-green-600"></i>
+                        </div>
+                    <div class="ml-3">
+                        <p th:text="${successMessage}" class="text-sm font-medium text-green-800">Mensaje de éxito</p>
+                        </div>
+                    </div>
+                </div>
+            <div th:if="${errorMessage}" class="bg-red-50 border border-red-200 rounded-lg p-4">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-exclamation-triangle text-red-600"></i>
+                        </div>
+                    <div class="ml-3">
+                        <p th:text="${errorMessage}" class="text-sm font-medium text-red-800">Mensaje de error</p>
+                        </div>
+                    </div>
+            </div>
+            <!-- Stats Cards -->
+            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h3 class="text-lg font-semibold text-gray-900">Información de la Cita</h3>
+                </div>
+                <div class="p-6">
+                    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                        <!-- Fecha de Cita -->
+                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-blue-900">Fecha de Cita</span>
+                                <i class="fas fa-calendar text-blue-600"></i>
+                            </div>
+                            <div class="text-lg font-bold text-blue-800" th:text="${#temporals.format(cita.fecha, 'dd/MM/yyyy')}">02/07/2025</div>
+                </div>
+
+                        <!-- Hora -->
+                        <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-green-900">Hora</span>
+                                <i class="fas fa-clock text-green-600"></i>
+                        </div>
+                            <div class="text-lg font-bold text-green-800" th:text="${#temporals.format(cita.fecha, 'HH:mm')}">10:00</div>
+                        </div>
+
+                        <!-- Estado -->
+                        <div class="bg-orange-50 border border-orange-200 rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-orange-900">Estado</span>
+                                <i class="fas fa-hourglass-half text-orange-600"></i>
+                    </div>
+                            <div class="text-lg font-bold text-orange-800" th:text="${cita.estado}">Pendiente</div>
+                </div>
+
+                        <!-- Solicitud -->
+                        <div class="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-purple-900">Solicitud</span>
+                                <i class="fas fa-file-alt text-purple-600"></i>
+                        </div>
+                            <div class="text-lg font-bold text-purple-800" th:text="${'#' + cita.solicitud.codigoSolicitud}">#123</div>
+                        </div>
+
+                        <!-- Total Equipos -->
+                        <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-indigo-900">Total Equipos</span>
+                                <i class="fas fa-tools text-indigo-600"></i>
+                            </div>
+                            <div class="text-lg font-bold text-indigo-800" th:text="${#lists.size(solicitud.misEquipos)}">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Información Detallada de la Cita -->
+            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h3 class="text-lg font-semibold text-gray-900">Detalles del Servicio</h3>
+                        </div>
+                        <div class="p-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Información del Técnico y Cliente -->
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between py-3 border-b border-gray-100">
+                                <span class="text-sm text-gray-500">Técnico Asignado</span>
+                                        <div class="flex items-center">
+                                            <div class="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-semibold text-xs mr-2"
+                                                 th:text="${#strings.substring(cita.tecnico.nombre, 0, 2).toUpperCase()}">JP</div>
+                                    <span class="text-sm font-medium text-gray-900" th:text="${cita.tecnico.nombre}">Juan Pérez</span>
+                                        </div>
+                                </div>
+                            <div class="flex items-center justify-between py-3 border-b border-gray-100">
+                                <span class="text-sm text-gray-500">Cliente</span>
+                                <span class="text-sm font-medium text-gray-900" th:text="${cita.solicitud.cliente.nombre}">María García</span>
+                                </div>
+                            <div class="flex items-center justify-between py-3">
+                                <span class="text-sm text-gray-500">Centro Médico</span>
+                                <span class="text-sm font-medium text-gray-900" th:text="${cita.solicitud.cliente.miCentroMedico.nombre}">Centro Médico ABC</span>
+                                </div>
+                                </div>
+
+                        <!-- Descripción del Servicio -->
+                        <div>
+                            <h4 class="text-base font-semibold text-gray-900 mb-3 flex items-center">
+                                <i class="fas fa-file-text text-gray-500 mr-2"></i>
+                                Descripción del Servicio
+                            </h4>
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <div class="text-sm text-gray-700 whitespace-pre-line leading-relaxed" th:text="${cita.solicitud.descripcion}">Descripción detallada del servicio...</div>
+                            </div>
+                        </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ubicación del Centro Médico -->
+            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h3 class="text-lg font-semibold text-gray-900 flex items-center">
+                        <i class="fas fa-map-marker-alt text-gray-500 mr-2"></i>
+                        Ubicación del Centro Médico
+                    </h3>
+                        </div>
+                        <div class="p-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div class="h-64 bg-gray-100 rounded-lg overflow-hidden">
+                                <iframe
+                                    width="100%"
+                                    height="100%"
+                                    src="https://www.openstreetmap.org/export/embed.html?bbox=-70.7100,19.4500,-70.6500,19.4800&amp;layer=mapnik&amp;marker=19.4578,-70.6775"
+                                    style="border: 0;"
+                                    class="w-full h-full">
+                                </iframe>
+                            </div>
+                        <div class="flex items-center">
+                            <div class="bg-gray-50 rounded-lg p-4 w-full">
+                                <div class="flex items-center mb-3">
+                                    <i class="fas fa-building text-gray-600 mr-2"></i>
+                                    <span class="font-medium text-gray-900" th:text="${cita.solicitud.cliente.miCentroMedico.nombre}">Centro Médico ABC</span>
+                                </div>
+                                <div class="flex items-center text-gray-600">
+                                    <i class="fas fa-map-marker-alt mr-2"></i>
+                                    <span th:text="${cita.solicitud.cliente.miCentroMedico.direccion}">Av. Principal #123, Santo Domingo</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Equipos Médicos y Reportes -->
+            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-gray-900">Equipos Médicos y Reportes</h3>
+                        <div class="flex items-center space-x-2">
+                            <span class="text-sm text-gray-600">Total:</span>
+                            <span class="font-bold text-blue-600" th:text="${#lists.size(solicitud.misEquipos)}">0</span>
+                            <span class="text-sm text-gray-600">equipos</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="p-6">
+                    <!-- Si no hay equipos -->
+                    <div th:if="${#lists.isEmpty(solicitud.misEquipos)}" class="text-center py-12">
+                        <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-tools text-2xl text-gray-400"></i>
+                        </div>
+                        <h4 class="text-base font-medium text-gray-900 mb-2">No hay equipos asociados</h4>
+                        <p class="text-gray-500 text-sm">Esta solicitud no tiene equipos médicos registrados.</p>
+                    </div>
+                    
+                    <!-- Lista de equipos -->
+                    <div th:if="${!#lists.isEmpty(solicitud.misEquipos)}" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div th:each="equipo : ${solicitud.misEquipos}" 
+                             class="border border-gray-200 rounded-lg p-4 hover:border-blue-300 transition-colors">
+                            
+                            <!-- Header del equipo -->
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="flex-1">
+                                    <div class="flex items-center space-x-3 mb-2">
+                                        <div class="w-10 h-10 bg-gradient-to-r from-blue-600 to-purple-500 rounded-lg flex items-center justify-center text-white font-bold">
+                                            <i class="fas fa-tools"></i>
+                                        </div>
+                                        <div>
+                                            <h4 class="text-lg font-semibold text-gray-900" th:text="${equipo.serviceCode}">ABC-123</h4>
+                                            <p class="text-sm text-gray-600">
+                                                <span th:text="${equipo.tipo.nombre}">Monitor</span> • 
+                                                <span th:text="${equipo.modelo}">Model X</span>
+                                </p>
+                            </div>
+                        </div>
+                                    
+                                    <!-- Información adicional del equipo -->
+                                    <div class="grid grid-cols-2 gap-4 text-sm text-gray-600 mb-3">
+                                        <div>
+                                            <span class="font-medium">Serie:</span>
+                                            <span th:text="${equipo.noSerie ?: 'No especificado'}">12345</span>
+                                        </div>
+                                        <div>
+                                            <span class="font-medium">Año:</span>
+                                            <span th:text="${equipo.anoDeFabricacion ?: 'No especificado'}">2020</span>
+                                        </div>
+                                    </div>
+                    </div>
+                </div>
+
+                            <!-- Estado del reporte y botones -->
+                            <div class="border-t border-gray-100 pt-4">
+                            <div class="flex items-center justify-between">
+                                    <div id="equipoStatus_[[${equipo.id}]]" class="status-badge">
+                                        <!-- Se cargará dinámicamente -->
+                                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                            <i class="fas fa-exclamation-triangle mr-1"></i>
+                                            Sin Reporte
+                                        </span>
+                                    </div>
+                                    
+                                    <!-- Botones de acción -->
+                                    <div class="flex space-x-2">
+                                        <button class="create-report-btn bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 transition-colors"
+                                                th:data-equipo-id="${equipo.id}"
+                                                th:data-equipo-code="${equipo.serviceCode}">
+                                            <i class="fas fa-file-medical"></i>
+                                            <span>Crear Reporte</span>
+                                        </button>
+                                        
+                                        <button class="view-report-btn hidden bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 transition-colors"
+                                                th:data-equipo-id="${equipo.id}">
+                                            <i class="fas fa-eye"></i>
+                                            <span>Ver Reporte</span>
+                                        </button>
+                                        
+                                        <button th:if="${#authentication.principal.rol.equalsIgnoreCase('admin')}" class="edit-report-btn hidden bg-yellow-600 hover:bg-yellow-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 transition-colors"
+                                                th:data-equipo-id="${equipo.id}">
+                                            <i class="fas fa-edit"></i>
+                                            <span>Editar</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Preview del reporte (si existe) -->
+                            <div id="reportPreview_[[${equipo.id}]]" class="hidden bg-gray-50 rounded-lg p-4 mt-4">
+                                <!-- Se cargará dinámicamente -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para crear/editar reporte -->
+<div id="reportModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50 transition-opacity duration-200 ease-out opacity-0">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div id="reportModalContent" class="bg-white rounded-xl shadow-xl max-w-4xl w-full max-h-screen overflow-y-auto transform transition-all duration-200 ease-out opacity-0 scale-95">
+            <form id="reportForm" action="/api/reportes/crear" method="post" enctype="multipart/form-data">
+                <!-- Campo oculto para el equipo médico -->
+                <input type="hidden" id="equipoMedicoId" name="equipoMedicoId" value="">
+                <!-- Campo oculto para la cita -->
+                <input type="hidden" id="citaId" name="citaId" value="">
+                
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-gray-900">
+                            <span id="modalTitle">Crear Reporte de Servicio</span>
+                            <span class="text-primary ml-2" id="modalEquipoCode">ABC-123</span>
+                        </h3>
+                        <button type="button" id="closeReportModal"
+                                        class="text-gray-400 hover:text-gray-600 transition-colors">
+                                    <i class="fas fa-times text-xl"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="p-6 space-y-6">
+                            <!-- Campo oculto para gastos -->
+                            <input type="hidden" id="gastosData" name="gastosData" value="[]" />
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Descripción del Servicio</label>
+                        <textarea id="reportDescripcion" name="descripcion" rows="3"
+                                          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                  placeholder="Describe el trabajo realizado en este equipo..."></textarea>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Gastos del Servicio</label>
+                                <!-- Lista de gastos agregados -->
+                                <div id="gastosListContainer" class="bg-gray-50 rounded-lg p-4 mb-4 max-h-48 overflow-y-auto">
+                                    <p class="text-gray-500 text-center py-4">No hay gastos agregados</p>
+                                </div>
+
+                                <!-- Botón para abrir modal de gastos -->
+                                <button type="button" id="openGastosModalBtn"
+                                        class="bg-primary hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors text-sm font-medium">
+                                    <i class="fas fa-plus-circle"></i>
+                                    <span>Agregar Gasto</span>
+                                </button>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Estado Inicial</label>
+                        <textarea id="reportEncontre" name="encontre" rows="2"
+                                          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                          placeholder="¿Cómo encontraste el equipo?"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Estado Final</label>
+                        <textarea id="reportDeje" name="deje" rows="2"
+                                          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                          placeholder="¿Cómo dejaste el equipo?"></textarea>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Notas Adicionales</label>
+                        <textarea id="reportNotas" name="misNotas" rows="2"
+                                          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                          placeholder="Observaciones o recomendaciones..."></textarea>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Evidencia Fotográfica</label>
+                                <input type="file" name="Photos" multiple
+                                       accept=".jpg, .png, .jpeg"
+                                       class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4
+                                              file:rounded-lg file:border-0
+                                              file:text-sm file:font-semibold
+                                              file:bg-primary file:text-white
+                                              hover:file:bg-blue-700 transition"/>
+                                <p class="text-xs text-gray-500 mt-1">Puedes subir múltiples fotos (JPG, PNG)</p>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Firma del Técnico</label>
+                                    <input type="file" name="FirTec"
+                                           accept=".jpg, .png, .jpeg"
+                                           class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4
+                                                  file:rounded-lg file:border-0
+                                                  file:text-sm file:font-semibold
+                                                  file:bg-primary file:text-white
+                                                  hover:file:bg-blue-700 transition"/>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Firma del Cliente</label>
+                                    <input type="file" name="FirCli"
+                                           accept=".jpg, .png, .jpeg"
+                                           class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4
+                                                  file:rounded-lg file:border-0
+                                                  file:text-sm file:font-semibold
+                                                  file:bg-primary file:text-white
+                                                  hover:file:bg-blue-700 transition"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-6 border-t border-gray-200 bg-gray-50 rounded-b-xl">
+                            <div class="flex items-center justify-end space-x-3">
+                                <button type="button" id="cancelReportBtn"
+                                        class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                                    Cancelar
+                                </button>
+                                <button type="submit"
+                                        class="px-4 py-2 text-sm font-medium text-white bg-green-600 border border-transparent rounded-lg hover:bg-green-700 transition-colors">
+                                    <i class="fas fa-save mr-2"></i>
+                            <span id="submitBtnText">Guardar Reporte</span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para ver reporte -->
+<div id="viewReportModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50 transition-opacity duration-200 ease-out opacity-0">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div id="viewReportModalContent" class="bg-white rounded-xl shadow-xl max-w-4xl w-full max-h-screen overflow-y-auto transform transition-all duration-200 ease-out opacity-0 scale-95">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-gray-900">
+                        Detalle del Reporte
+                        <span class="text-primary ml-2" id="viewModalEquipoCode">ABC-123</span>
+                    </h3>
+                    <button type="button" id="closeViewReportModal"
+                            class="text-gray-400 hover:text-gray-600 transition-colors">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-6" id="viewReportContent">
+                <!-- El contenido se cargará dinámicamente -->
+            </div>
+
+            <div class="p-6 border-t border-gray-200 bg-gray-50 rounded-b-xl">
+                <div class="flex items-center justify-end space-x-3">
+                    <button type="button" id="closeViewReportModalFooter"
+                            class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                        Cerrar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para agregar gastos -->
+<div id="gastosModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50 transition-opacity duration-200 ease-out opacity-0">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div id="gastosModalContent" class="bg-white rounded-xl shadow-xl max-w-md w-full transform transition-all duration-200 ease-out opacity-0 scale-95">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-gray-900 flex items-center">
+                        <i class="fas fa-receipt text-primary mr-2"></i>
+                        Agregar Gasto
+                    </h3>
+                    <button type="button" id="closeGastosModalBtn"
+                            class="text-gray-400 hover:text-gray-600 transition-colors">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <form id="gastoForm" class="p-6 space-y-4">
+                <div>
+                    <label for="tipoGasto" class="block text-sm font-medium text-gray-700 mb-1">Tipo de Gasto</label>
+                    <select id="tipoGasto" name="tipoGasto"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                            required>
+                        <option value="">Seleccione un tipo</option>
+                        <option value="TRANSPORTE"><i class="fas fa-gas-pump mr-2"></i>Gasolina (Transporte)</option>
+                        <option value="DIETA"><i class="fas fa-utensils mr-2"></i>Dieta/Alimentación</option>
+                        <option value="PIEZA"><i class="fas fa-cog mr-2"></i>Pieza/Repuesto</option>
+                        <option value="HERRAMIENTA"><i class="fas fa-tools mr-2"></i>Herramienta</option>
+                        <option value="CABLE"><i class="fas fa-plug mr-2"></i>Cable/Conector</option>
+                        <option value="FUSIBLE"><i class="fas fa-bolt mr-2"></i>Fusible/Componente Eléctrico</option>
+                        <option value="FILTRO"><i class="fas fa-filter mr-2"></i>Filtro</option>
+                        <option value="SENSOR"><i class="fas fa-microchip mr-2"></i>Sensor</option>
+                        <option value="BATERIA"><i class="fas fa-battery-half mr-2"></i>Batería</option>
+                        <option value="LUBRICANTE"><i class="fas fa-oil-can mr-2"></i>Lubricante/Aceite</option>
+                        <option value="MATERIAL_LIMPIEZA"><i class="fas fa-spray-can mr-2"></i>Material de Limpieza</option>
+                        <option value="CALIBRACION"><i class="fas fa-ruler-combined mr-2"></i>Calibración</option>
+                        <option value="SOFTWARE"><i class="fas fa-laptop-code mr-2"></i>Software/Licencia</option>
+                        <option value="HOSPEDAJE"><i class="fas fa-bed mr-2"></i>Hospedaje</option>
+                        <option value="OTROS"><i class="fas fa-ellipsis-h mr-2"></i>Otros</option>
+                    </select>
+                </div>
+
+                <div id="nombrePiezaContainer" class="hidden">
+                    <label for="nombrePieza" class="block text-sm font-medium text-gray-700 mb-1">Nombre de la Pieza</label>
+                    <input type="text" id="nombrePieza" name="nombrePieza"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                           placeholder="Ej: Cable de red, Fuente de poder, etc.">
+                </div>
+
+                <div>
+                    <label for="costoGasto" class="block text-sm font-medium text-gray-700 mb-1">Costo</label>
+                    <input type="number" id="costoGasto" name="costo"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                           step="0.01" min="0"
+                           placeholder="0.00" required>
+                </div>
+
+                <div>
+                    <label for="descripcionGasto" class="block text-sm font-medium text-gray-700 mb-1">Descripción (Opcional)</label>
+                    <textarea id="descripcionGasto" name="descripcion"
+                              rows="2"
+                              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent resize-none"
+                              placeholder="Detalles adicionales del gasto"></textarea>
+                </div>
+
+                <div class="pt-6 border-t border-gray-200">
+                    <div class="flex items-center justify-end space-x-3">
+                        <button type="button" id="cancelGastoBtn"
+                                class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                            Cancelar
+                        </button>
+                        <button type="submit"
+                                class="px-4 py-2 text-sm font-medium text-white bg-primary border border-transparent rounded-lg hover:bg-blue-700 transition-colors">
+                            <i class="fas fa-plus mr-2"></i>
+                            Agregar
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Toast notification -->
+<div id="toast"
+     class="fixed top-5 right-5 z-50 hidden max-w-xs w-full px-4 py-2 rounded-lg shadow-lg text-white
+            transition-transform transform translate-y-[-20px] opacity-0">
+</div>
+
+<!-- Variables JavaScript de Thymeleaf -->
+<script th:inline="javascript">
+    var CITA_ID = /*[[${cita.codigoCita}]]*/ 0;
+    var SOLICITUD_ID = /*[[${solicitud.codigoSolicitud}]]*/ 0;
+    var EQUIPOS_SOLICITUD = /*[[${solicitud.misEquipos}]]*/ [];
+    
+    console.log('=== VARIABLES JAVASCRIPT INICIALIZADAS ===');
+    console.log('CITA_ID:', CITA_ID);
+    console.log('SOLICITUD_ID:', SOLICITUD_ID);
+    console.log('EQUIPOS_SOLICITUD count:', EQUIPOS_SOLICITUD ? EQUIPOS_SOLICITUD.length : 0);
+</script>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<script>
+$(document).ready(function() {
+    // Array para almacenar los gastos
+    let gastosArray = [];
+    let currentEquipoId = null;
+    let isEditMode = false;
+
+    // Inicializar la página
+    initializePage();
+
+    function initializePage() {
+        console.log('Inicializando página...');
+        console.log('CITA_ID:', CITA_ID);
+        console.log('SOLICITUD_ID:', SOLICITUD_ID);
+        console.log('EQUIPOS_SOLICITUD:', EQUIPOS_SOLICITUD);
+        
+        // Cargar estado de reportes para todos los equipos
+        loadEquiposReportStatus();
+        
+        // Mostrar toast si hay mensaje de éxito
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('reporteCreado') === 'true') {
+            showToast('Reporte creado exitosamente', 'success');
+            // Limpiar el parámetro de la URL sin recargar
+            const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname;
+            window.history.replaceState({path: newUrl}, '', newUrl);
+        }
+        
+        // Agregar event listeners para los botones
+        setupEventListeners();
+    }
+    
+    // Configurar event listeners
+    function setupEventListeners() {
+        // Event listeners para botones de crear reporte
+        $(document).on('click', '.create-report-btn', function() {
+            const equipoId = $(this).data('equipo-id');
+            const equipoCode = $(this).data('equipo-code');
+            openReportModal(equipoId, equipoCode);
+        });
+        
+        // Event listeners para botones de ver reporte
+        $(document).on('click', '.view-report-btn', function() {
+            const equipoId = $(this).data('equipo-id');
+            viewEquipoReport(equipoId);
+        });
+        
+        // Event listeners para botones de editar reporte
+        $(document).on('click', '.edit-report-btn', function() {
+            const equipoId = $(this).data('equipo-id');
+            editEquipoReport(equipoId);
+        });
+    }
+
+    // Cargar estado de reportes para todos los equipos
+    function loadEquiposReportStatus() {
+        if (!EQUIPOS_SOLICITUD || EQUIPOS_SOLICITUD.length === 0) {
+            console.log('No hay equipos para cargar');
+            return;
+        }
+
+        EQUIPOS_SOLICITUD.forEach(function(equipo) {
+            loadEquipoReportStatus(equipo.id);
+        });
+    }
+
+    // Cargar estado de reporte para un equipo específico en la cita actual
+    function loadEquipoReportStatus(equipoId) {
+        console.log('Cargando estado para equipo:', equipoId, 'en cita:', CITA_ID);
+        
+        if (!CITA_ID || CITA_ID === 0) {
+            console.error('ERROR: No hay CITA_ID válido para cargar estado de equipo');
+            updateEquipoStatus(equipoId, { hasReport: false });
+            return;
+        }
+        
+        $.ajax({
+            url: '/api/reportes/cita/' + CITA_ID + '/equipo/' + equipoId + '/status',
+            method: 'GET',
+            timeout: 10000, // 10 segundos de timeout
+            success: function(response) {
+                console.log('Estado recibido para equipo', equipoId, 'en cita', CITA_ID, ':', response);
+                updateEquipoStatus(equipoId, response);
+            },
+            error: function(xhr, status, error) {
+                console.error('Error loading equipo status for', equipoId, 'en cita', CITA_ID, ':', error, 'Status:', xhr.status);
+                // Mostrar estado por defecto
+                updateEquipoStatus(equipoId, { hasReport: false });
+            }
+        });
+    }
+
+    // Actualizar estado visual del equipo
+    function updateEquipoStatus(equipoId, status) {
+        const statusContainer = $('#equipoStatus_' + equipoId);
+        const createBtn = $('.create-report-btn[data-equipo-id="' + equipoId + '"]');
+        const viewBtn = $('.view-report-btn[data-equipo-id="' + equipoId + '"]');
+        const editBtn = $('.edit-report-btn[data-equipo-id="' + equipoId + '"]');
+        const previewContainer = $('#reportPreview_' + equipoId);
+
+        if (status.hasReport) {
+            // Tiene reporte
+            statusContainer.html(`
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                    <i class="fas fa-check-circle mr-1"></i>
+                    Reporte Creado
+                </span>
+            `);
+            
+            createBtn.addClass('hidden');
+            viewBtn.removeClass('hidden');
+            editBtn.removeClass('hidden');
+
+            // Mostrar preview del reporte
+            if (status.reportPreview) {
+                previewContainer.html(generateReportPreview(status.reportPreview)).removeClass('hidden');
+            }
+        } else {
+            // No tiene reporte
+            statusContainer.html(`
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                    <i class="fas fa-exclamation-triangle mr-1"></i>
+                    Sin Reporte
+                </span>
+            `);
+            
+            createBtn.removeClass('hidden');
+            viewBtn.addClass('hidden');
+            editBtn.addClass('hidden');
+            previewContainer.addClass('hidden');
+        }
+    }
+
+    // Generar preview del reporte
+    function generateReportPreview(report) {
+        return `
+            <div class="border-l-4 border-green-500 pl-4">
+                <h5 class="font-medium text-gray-900 mb-2">Último Reporte</h5>
+                <p class="text-sm text-gray-600 mb-2">${report.descripcion || 'Sin descripción'}</p>
+                <div class="flex items-center text-xs text-gray-500">
+                    <i class="fas fa-calendar mr-1"></i>
+                    <span>${formatDate(report.fecha)}</span>
+                    ${report.gastos && report.gastos.length > 0 ? 
+                        `<span class="ml-4"><i class="fas fa-receipt mr-1"></i>${report.gastos.length} gasto(s)</span>` : 
+                        ''
+                    }
+                </div>
+            </div>
+        `;
+    }
+
+    // Formatear fecha
+    function formatDate(dateString) {
+        const date = new Date(dateString);
+        return date.toLocaleDateString('es-ES', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    }
+
+    // --- Funciones globales para manejar reportes ---
+    window.openReportModal = function(equipoId, equipoCode) {
+        currentEquipoId = equipoId;
+        isEditMode = false;
+        
+        $('#equipoMedicoId').val(equipoId);
+        $('#citaId').val(CITA_ID);
+        $('#modalEquipoCode').text(equipoCode);
+        $('#modalTitle').text('Crear Reporte de Servicio');
+        $('#submitBtnText').text('Guardar Reporte');
+        
+        // Limpiar formulario
+        clearReportForm();
+        
+        showReportModal();
+    };
+
+    window.editEquipoReport = function(equipoId) {
+        console.log('Editando reporte para equipo:', equipoId, 'en cita:', CITA_ID);
+        
+        if (!CITA_ID || CITA_ID === 0) {
+            console.error('ERROR: No hay CITA_ID válido para editar reporte');
+            showToast('Error: No se puede determinar la cita actual', 'error');
+            return;
+        }
+        
+        currentEquipoId = equipoId;
+        isEditMode = true;
+        
+        // Cargar datos del reporte existente usando cita específica
+        $.ajax({
+            url: '/api/reportes/cita/' + CITA_ID + '/equipo/' + equipoId,
+            method: 'GET',
+            success: function(report) {
+                if (report) {
+                    console.log('🔍 DEBUG EDICIÓN: Reporte cargado para edición:', report);
+                    console.log('🔍 DEBUG EDICIÓN: Tipo de report:', typeof report);
+                    console.log('🔍 DEBUG EDICIÓN: report.misGastos:', report.misGastos);
+                    console.log('🔍 DEBUG EDICIÓN: Tipo de misGastos:', typeof report.misGastos);
+                    console.log('🔍 DEBUG EDICIÓN: Array.isArray(report.misGastos):', Array.isArray(report.misGastos));
+                    if (report.misGastos) {
+                        console.log('🔍 DEBUG EDICIÓN: Cantidad de gastos:', report.misGastos.length);
+                        report.misGastos.forEach((gasto, index) => {
+                            console.log(`🔍 DEBUG EDICIÓN: Gasto ${index}:`, gasto);
+                        });
+                    }
+                    
+                    // CRITICAL: Configurar equipoMedicoId antes de poblar el formulario
+                    $('#equipoMedicoId').val(equipoId);
+                    $('#citaId').val(CITA_ID);
+                    
+                    // Obtener código del equipo para el modal
+                    const equipo = EQUIPOS_SOLICITUD.find(eq => eq.id === equipoId);
+                    const equipoCode = equipo ? equipo.serviceCode : 'N/A';
+                    $('#modalEquipoCode').text(equipoCode);
+                    
+                    populateReportForm(report);
+                    $('#modalTitle').text('Editar Reporte de Servicio');
+                    $('#submitBtnText').text('Actualizar Reporte');
+                    showReportModal();
+                } else {
+                    showToast('No se encontró el reporte', 'error');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Error loading report for cita', CITA_ID, 'equipo', equipoId, ':', error);
+                showToast('Error al cargar el reporte', 'error');
+            }
+        });
+    };
+
+    window.viewEquipoReport = function(equipoId) {
+        console.log('Viendo reporte para equipo:', equipoId, 'en cita:', CITA_ID);
+        
+        if (!CITA_ID || CITA_ID === 0) {
+            console.error('ERROR: No hay CITA_ID válido para ver reporte');
+            showToast('Error: No se puede determinar la cita actual', 'error');
+            return;
+        }
+        
+        // Cargar y mostrar el reporte en modo solo lectura usando cita específica
+        $.ajax({
+            url: '/api/reportes/cita/' + CITA_ID + '/equipo/' + equipoId,
+            method: 'GET',
+            success: function(report) {
+                if (report) {
+                    console.log('🔍 DEBUG: Reporte cargado para visualización:', report);
+                    console.log('🔍 DEBUG: Tipo de report:', typeof report);
+                    console.log('🔍 DEBUG: report.misGastos:', report.misGastos);
+                    console.log('🔍 DEBUG: Tipo de misGastos:', typeof report.misGastos);
+                    console.log('🔍 DEBUG: Array.isArray(report.misGastos):', Array.isArray(report.misGastos));
+                    if (report.misGastos) {
+                        console.log('🔍 DEBUG: Cantidad de gastos:', report.misGastos.length);
+                        report.misGastos.forEach((gasto, index) => {
+                            console.log(`🔍 DEBUG: Gasto ${index}:`, gasto);
+                        });
+                    }
+                    showViewReportModal(report);
+                } else {
+                    showToast('No se encontró el reporte', 'error');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Error loading report for cita', CITA_ID, 'equipo', equipoId, ':', error);
+                showToast('Error al cargar el reporte', 'error');
+            }
+        });
+    };
+
+    // Limpiar formulario de reporte
+    function clearReportForm() {
+        $('#reportForm')[0].reset();
+        $('#gastosData').val('[]');
+        gastosArray = [];
+        renderGastosList();
+    }
+
+    // Poblar formulario con datos del reporte
+    function populateReportForm(report) {
+        console.log('🔍 DEBUG POPULATE: Iniciando populateReportForm con:', report);
+        
+        $('#reportDescripcion').val(report.descripcion || '');
+        $('#reportEncontre').val(report.encontre || '');
+        $('#reportDeje').val(report.deje || '');
+        $('#reportNotas').val(report.misNotas || '');
+        
+        console.log('🔍 DEBUG POPULATE: Procesando gastos...');
+        console.log('🔍 DEBUG POPULATE: report.misGastos:', report.misGastos);
+        console.log('🔍 DEBUG POPULATE: Condición (report.misGastos && report.misGastos.length > 0):', (report.misGastos && report.misGastos.length > 0));
+        
+        // Cargar gastos
+        if (report.misGastos && report.misGastos.length > 0) {
+            console.log('🔍 DEBUG POPULATE: Procesando', report.misGastos.length, 'gastos');
+            gastosArray = report.misGastos.map((gasto, index) => {
+                console.log(`🔍 DEBUG POPULATE: Procesando gasto ${index}:`, gasto);
+                console.log(`🔍 DEBUG POPULATE: gasto.tipoGasto:`, gasto.tipoGasto);
+                console.log(`🔍 DEBUG POPULATE: typeof gasto.tipoGasto:`, typeof gasto.tipoGasto);
+                
+                const gastoMapeado = {
+                    tipoGasto: gasto.tipoGasto.name || gasto.tipoGasto, // Manejar tanto enum como string
+                    costo: gasto.costo,
+                    nombrePieza: gasto.nombrePieza,
+                    descripcion: gasto.descripcion
+                };
+                console.log(`🔍 DEBUG POPULATE: Gasto mapeado ${index}:`, gastoMapeado);
+                return gastoMapeado;
+            });
+            console.log('🔍 DEBUG POPULATE: gastosArray final:', gastosArray);
+            renderGastosList();
+        } else {
+            console.log('🔍 DEBUG POPULATE: No hay gastos o array vacío, limpiando...');
+            // Limpiar gastos si no hay
+            gastosArray = [];
+            renderGastosList();
+        }
+        
+        console.log('🔍 DEBUG POPULATE: Finalizando populateReportForm');
+    }
+
+    // Mostrar modal de ver reporte
+    function showViewReportModal(report) {
+        console.log('🔍 DEBUG VIEW: Iniciando showViewReportModal con:', report);
+        console.log('🔍 DEBUG VIEW: report.misGastos:', report.misGastos);
+        console.log('🔍 DEBUG VIEW: Tipo de misGastos:', typeof report.misGastos);
+        console.log('🔍 DEBUG VIEW: Array.isArray(report.misGastos):', Array.isArray(report.misGastos));
+        if (report.misGastos) {
+            console.log('🔍 DEBUG VIEW: Cantidad de gastos:', report.misGastos.length);
+        }
+        
+        // Obtener código del equipo
+        const equipo = EQUIPOS_SOLICITUD.find(eq => eq.id === report.equipoMedico.id);
+        const equipoCode = equipo ? equipo.serviceCode : 'N/A';
+        
+        $('#viewModalEquipoCode').text(equipoCode);
+        
+        // Generar contenido del reporte
+        let content = `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">Fecha del Reporte</label>
+                    <p class="text-sm text-gray-900 font-medium">${formatDate(report.fecha)}</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">Equipo Médico</label>
+                    <p class="text-sm text-gray-900 font-medium">${equipoCode}</p>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-600 mb-2">Descripción del Servicio</label>
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <p class="text-sm text-gray-700 whitespace-pre-line">${report.descripcion || 'Sin descripción'}</p>
+                    </div>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-600 mb-2">Estado Inicial</label>
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <p class="text-sm text-gray-700 whitespace-pre-line">${report.encontre || 'No especificado'}</p>
+                    </div>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-600 mb-2">Estado Final</label>
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <p class="text-sm text-gray-700 whitespace-pre-line">${report.deje || 'No especificado'}</p>
+                    </div>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-600 mb-2">Notas Adicionales</label>
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <p class="text-sm text-gray-700 whitespace-pre-line">${report.misNotas || 'Sin notas'}</p>
+                    </div>
+                </div>
+        `;
+
+        // Agregar gastos si existen
+        console.log('🔍 DEBUG VIEW: Verificando gastos para mostrar...');
+        console.log('🔍 DEBUG VIEW: Condición (report.misGastos && report.misGastos.length > 0):', (report.misGastos && report.misGastos.length > 0));
+        
+        if (report.misGastos && report.misGastos.length > 0) {
+            console.log('🔍 DEBUG VIEW: Mostrando', report.misGastos.length, 'gastos en la vista');
+            content += `
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-600 mb-2">Gastos del Servicio</label>
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <div class="space-y-3">
+            `;
+            
+            let totalGastos = 0;
+            
+            // Función para obtener el icono según el tipo de gasto
+            function getTipoIconView(tipo) {
+                const iconos = {
+                    'TRANSPORTE': '<i class="fas fa-gas-pump text-blue-600"></i>',
+                    'DIETA': '<i class="fas fa-utensils text-green-600"></i>',
+                    'PIEZA': '<i class="fas fa-cog text-gray-600"></i>',
+                    'HERRAMIENTA': '<i class="fas fa-tools text-orange-600"></i>',
+                    'CABLE': '<i class="fas fa-plug text-purple-600"></i>',
+                    'FUSIBLE': '<i class="fas fa-bolt text-yellow-600"></i>',
+                    'FILTRO': '<i class="fas fa-filter text-indigo-600"></i>',
+                    'SENSOR': '<i class="fas fa-microchip text-red-600"></i>',
+                    'BATERIA': '<i class="fas fa-battery-half text-green-700"></i>',
+                    'LUBRICANTE': '<i class="fas fa-oil-can text-amber-600"></i>',
+                    'MATERIAL_LIMPIEZA': '<i class="fas fa-spray-can text-cyan-600"></i>',
+                    'CALIBRACION': '<i class="fas fa-ruler-combined text-pink-600"></i>',
+                    'SOFTWARE': '<i class="fas fa-laptop-code text-blue-700"></i>',
+                    'HOSPEDAJE': '<i class="fas fa-bed text-purple-700"></i>',
+                    'OTROS': '<i class="fas fa-ellipsis-h text-gray-500"></i>'
+                };
+                return iconos[tipo] || '<i class="fas fa-question text-gray-400"></i>';
+            }
+            
+            // Función para obtener el nombre legible del tipo
+            function getTipoNombreView(tipo) {
+                const nombres = {
+                    'TRANSPORTE': 'Gasolina',
+                    'DIETA': 'Dieta',
+                    'PIEZA': 'Pieza',
+                    'HERRAMIENTA': 'Herramienta',
+                    'CABLE': 'Cable/Conector',
+                    'FUSIBLE': 'Componente Eléctrico',
+                    'FILTRO': 'Filtro',
+                    'SENSOR': 'Sensor',
+                    'BATERIA': 'Batería',
+                    'LUBRICANTE': 'Lubricante',
+                    'MATERIAL_LIMPIEZA': 'Material de Limpieza',
+                    'CALIBRACION': 'Calibración',
+                    'SOFTWARE': 'Software',
+                    'HOSPEDAJE': 'Hospedaje',
+                    'OTROS': 'Otros'
+                };
+                return nombres[tipo] || tipo;
+            }
+            
+            report.misGastos.forEach((gasto, index) => {
+                console.log(`🔍 DEBUG VIEW: Procesando gasto ${index} en vista:`, gasto);
+                console.log(`🔍 DEBUG VIEW: gasto.tipoGasto:`, gasto.tipoGasto);
+                console.log(`🔍 DEBUG VIEW: gasto.costo:`, gasto.costo);
+                console.log(`🔍 DEBUG VIEW: gasto.nombrePieza:`, gasto.nombrePieza);
+                
+                totalGastos += gasto.costo;
+                
+                // Obtener el tipo de gasto (puede ser enum o string)
+                const tipoGasto = gasto.tipoGasto.name || gasto.tipoGasto || 'OTROS';
+                console.log(`🔍 DEBUG VIEW: tipoGasto procesado:`, tipoGasto);
+                
+                const tipoDisplay = gasto.nombrePieza ? 
+                    getTipoNombreView(tipoGasto) + ': ' + gasto.nombrePieza : 
+                    getTipoNombreView(tipoGasto);
+                
+                content += `
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <div class="flex items-center mb-1">
+                                    <span class="mr-2">${getTipoIconView(tipoGasto)}</span>
+                                    <span class="font-medium text-gray-800">${tipoDisplay}</span>
+                                </div>
+                                ${gasto.descripcion ? `<p class="text-sm text-gray-600 mt-1">${gasto.descripcion}</p>` : ''}
+                            </div>
+                            <span class="font-bold text-primary ml-3">$${gasto.costo.toFixed(2)}</span>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            content += `
+                        </div>
+                        <div class="mt-4 pt-4 border-t border-gray-200">
+                            <div class="flex justify-between items-center">
+                                <span class="font-semibold text-gray-700">Total:</span>
+                                <span class="font-bold text-lg text-primary">$${totalGastos.toFixed(2)}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        } else {
+            console.log('🔍 DEBUG VIEW: No hay gastos para mostrar en la vista');
+        }
+
+        // Agregar firmas si existen
+        content += `
+                <div class="border-t pt-4">
+                    <label class="block text-sm font-medium text-gray-600 mb-2">Firma del Técnico</label>
+                    <div class="bg-gray-100 rounded-lg h-32 flex items-center justify-center border border-gray-200">
+        `;
+        
+        if (report.firmaTecnico && report.firmaTecnico.fotoBase64) {
+            content += `
+                <img src="data:${report.firmaTecnico.mimeType};base64,${report.firmaTecnico.fotoBase64}" 
+                     alt="Firma Técnico" class="max-h-full max-w-full object-contain">
+            `;
+        } else {
+            content += `<p class="text-gray-400 text-sm">Sin firma</p>`;
+        }
+        
+        content += `
+                    </div>
+                </div>
+                <div class="border-t pt-4">
+                    <label class="block text-sm font-medium text-gray-600 mb-2">Firma del Cliente</label>
+                    <div class="bg-gray-100 rounded-lg h-32 flex items-center justify-center border border-gray-200">
+        `;
+        
+        if (report.firmaCliente && report.firmaCliente.fotoBase64) {
+            content += `
+                <img src="data:${report.firmaCliente.mimeType};base64,${report.firmaCliente.fotoBase64}" 
+                     alt="Firma Cliente" class="max-h-full max-w-full object-contain">
+            `;
+        } else {
+            content += `<p class="text-gray-400 text-sm">Sin firma</p>`;
+        }
+        
+        content += `
+                    </div>
+                </div>
+            </div>
+        `;
+
+        $('#viewReportContent').html(content);
+        showViewModal();
+    }
+
+    // --- Modal functions ---
+    function showReportModal() {
+        const modal = $('#reportModal');
+        const modalContent = $('#reportModalContent');
+        modal.removeClass('hidden opacity-0').addClass('opacity-100');
+        void modalContent[0].offsetWidth; // Force reflow
+        modalContent.removeClass('opacity-0 scale-95').addClass('opacity-100 scale-100');
+        $('body').addClass('overflow-hidden');
+    }
+
+    function hideReportModal() {
+        const modal = $('#reportModal');
+        const modalContent = $('#reportModalContent');
+        modalContent.removeClass('opacity-100 scale-100').addClass('opacity-0 scale-95');
+        modalContent.one('transitionend', function() {
+            modal.removeClass('opacity-100').addClass('opacity-0 hidden');
+            $('body').removeClass('overflow-hidden');
+            clearReportForm();
+        });
+    }
+
+    function showViewModal() {
+        const modal = $('#viewReportModal');
+        const modalContent = $('#viewReportModalContent');
+        modal.removeClass('hidden opacity-0').addClass('opacity-100');
+        void modalContent[0].offsetWidth; // Force reflow
+        modalContent.removeClass('opacity-0 scale-95').addClass('opacity-100 scale-100');
+        $('body').addClass('overflow-hidden');
+    }
+
+    function hideViewModal() {
+        const modal = $('#viewReportModal');
+        const modalContent = $('#viewReportModalContent');
+        modalContent.removeClass('opacity-100 scale-100').addClass('opacity-0 scale-95');
+        modalContent.one('transitionend', function() {
+            modal.removeClass('opacity-100').addClass('opacity-0 hidden');
+            $('body').removeClass('overflow-hidden');
+        });
+    }
+
+    // Event listeners para cerrar modales
+    $('#closeReportModal, #cancelReportBtn').on('click', hideReportModal);
+    $('#closeViewReportModal, #closeViewReportModalFooter').on('click', hideViewModal);
+
+    // Cerrar modal al hacer click fuera
+    $('#reportModal').on('click', function(e) {
+        if (e.target === this) {
+            hideReportModal();
+        }
+    });
+
+    $('#viewReportModal').on('click', function(e) {
+        if (e.target === this) {
+            hideViewModal();
+        }
+    });
+
+    // --- SCRIPT DEL MODAL DE GASTOS ---
+    const gastosModal = $('#gastosModal');
+    const gastosModalContent = $('#gastosModalContent');
+    const openGastosModalBtn = $('#openGastosModalBtn');
+    const closeGastosModalBtn = $('#closeGastosModalBtn');
+    const cancelGastoBtn = $('#cancelGastoBtn');
+    const gastoForm = $('#gastoForm');
+    const tipoGastoSelect = $('#tipoGasto');
+    const nombrePiezaContainer = $('#nombrePiezaContainer');
+    const gastosListContainer = $('#gastosListContainer');
+    const gastosDataInput = $('#gastosData');
+
+    // Función para mostrar el modal de gastos
+    function showGastosModal() {
+        gastosModal.removeClass('hidden opacity-0').addClass('opacity-100');
+        void gastosModalContent[0].offsetWidth; // Force reflow
+        gastosModalContent.removeClass('opacity-0 scale-95').addClass('opacity-100 scale-100');
+    }
+
+    // Función para ocultar el modal de gastos
+    function hideGastosModal() {
+        gastosModalContent.removeClass('opacity-100 scale-100').addClass('opacity-0 scale-95');
+        gastosModalContent.one('transitionend', function() {
+            gastosModal.removeClass('opacity-100').addClass('opacity-0 hidden');
+            gastoForm[0].reset();
+            nombrePiezaContainer.addClass('hidden');
+        });
+    }
+
+    // Event listeners para el modal de gastos
+    openGastosModalBtn.on('click', showGastosModal);
+    closeGastosModalBtn.on('click', hideGastosModal);
+    cancelGastoBtn.on('click', hideGastosModal);
+    gastosModal.on('click', function(event) {
+        if ($(event.target).is(gastosModal)) {
+            hideGastosModal();
+        }
+    });
+
+    // Mostrar/ocultar campo de nombre de pieza según el tipo de gasto
+    tipoGastoSelect.on('change', function() {
+        const tipoSeleccionado = $(this).val();
+        const tiposQueRequierenNombre = ['PIEZA', 'HERRAMIENTA', 'CABLE', 'FUSIBLE', 'FILTRO', 'SENSOR', 'BATERIA', 'LUBRICANTE', 'MATERIAL_LIMPIEZA', 'SOFTWARE', 'OTROS'];
+        
+        if (tiposQueRequierenNombre.includes(tipoSeleccionado)) {
+            nombrePiezaContainer.removeClass('hidden');
+            $('#nombrePieza').attr('required', true);
+            
+            // Cambiar el placeholder según el tipo
+            let placeholder = 'Especifique el elemento';
+            switch(tipoSeleccionado) {
+                case 'PIEZA': placeholder = 'Ej: Placa madre, Fuente de poder, etc.'; break;
+                case 'HERRAMIENTA': placeholder = 'Ej: Destornillador especializado, Multímetro, etc.'; break;
+                case 'CABLE': placeholder = 'Ej: Cable USB, Cable de red, Conector DB9, etc.'; break;
+                case 'FUSIBLE': placeholder = 'Ej: Fusible 5A, Resistencia 10Ω, etc.'; break;
+                case 'FILTRO': placeholder = 'Ej: Filtro de aire, Filtro HEPA, etc.'; break;
+                case 'SENSOR': placeholder = 'Ej: Sensor de temperatura, Sensor de presión, etc.'; break;
+                case 'BATERIA': placeholder = 'Ej: Batería 12V, Pila CR2032, etc.'; break;
+                case 'LUBRICANTE': placeholder = 'Ej: Aceite sintético, Grasa dieléctrica, etc.'; break;
+                case 'MATERIAL_LIMPIEZA': placeholder = 'Ej: Alcohol isopropílico, Paños antiestáticos, etc.'; break;
+                case 'SOFTWARE': placeholder = 'Ej: Licencia Windows, Software de calibración, etc.'; break;
+                case 'OTROS': placeholder = 'Especifique el elemento'; break;
+            }
+            $('#nombrePieza').attr('placeholder', placeholder);
+        } else {
+            nombrePiezaContainer.addClass('hidden');
+            $('#nombrePieza').attr('required', false);
+        }
+    });
+
+    // Función para renderizar la lista de gastos
+    function renderGastosList() {
+        console.log('🔍 DEBUG RENDER: Iniciando renderGastosList');
+        console.log('🔍 DEBUG RENDER: gastosArray:', gastosArray);
+        console.log('🔍 DEBUG RENDER: gastosArray.length:', gastosArray.length);
+        
+        gastosListContainer.empty();
+
+        if (gastosArray.length === 0) {
+            console.log('🔍 DEBUG RENDER: No hay gastos, mostrando mensaje vacío');
+            gastosListContainer.html('<p class="text-gray-500 text-center py-4">No hay gastos agregados</p>');
+            return;
+        }
+
+        console.log('🔍 DEBUG RENDER: Renderizando', gastosArray.length, 'gastos');
+        let totalGastos = 0;
+
+        gastosArray.forEach((gasto, index) => {
+            console.log(`🔍 DEBUG RENDER: Renderizando gasto ${index}:`, gasto);
+            // Función para obtener el icono según el tipo de gasto
+            function getTipoIcon(tipo) {
+                const iconos = {
+                    'TRANSPORTE': '<i class="fas fa-gas-pump text-blue-600"></i>',
+                    'DIETA': '<i class="fas fa-utensils text-green-600"></i>',
+                    'PIEZA': '<i class="fas fa-cog text-gray-600"></i>',
+                    'HERRAMIENTA': '<i class="fas fa-tools text-orange-600"></i>',
+                    'CABLE': '<i class="fas fa-plug text-purple-600"></i>',
+                    'FUSIBLE': '<i class="fas fa-bolt text-yellow-600"></i>',
+                    'FILTRO': '<i class="fas fa-filter text-indigo-600"></i>',
+                    'SENSOR': '<i class="fas fa-microchip text-red-600"></i>',
+                    'BATERIA': '<i class="fas fa-battery-half text-green-700"></i>',
+                    'LUBRICANTE': '<i class="fas fa-oil-can text-amber-600"></i>',
+                    'MATERIAL_LIMPIEZA': '<i class="fas fa-spray-can text-cyan-600"></i>',
+                    'CALIBRACION': '<i class="fas fa-ruler-combined text-pink-600"></i>',
+                    'SOFTWARE': '<i class="fas fa-laptop-code text-blue-700"></i>',
+                    'HOSPEDAJE': '<i class="fas fa-bed text-purple-700"></i>',
+                    'OTROS': '<i class="fas fa-ellipsis-h text-gray-500"></i>'
+                };
+                return iconos[tipo] || '<i class="fas fa-question text-gray-400"></i>';
+            }
+            
+            // Función para obtener el nombre legible del tipo
+            function getTipoNombre(tipo) {
+                const nombres = {
+                    'TRANSPORTE': 'Gasolina',
+                    'DIETA': 'Dieta',
+                    'PIEZA': 'Pieza',
+                    'HERRAMIENTA': 'Herramienta',
+                    'CABLE': 'Cable/Conector',
+                    'FUSIBLE': 'Componente Eléctrico',
+                    'FILTRO': 'Filtro',
+                    'SENSOR': 'Sensor',
+                    'BATERIA': 'Batería',
+                    'LUBRICANTE': 'Lubricante',
+                    'MATERIAL_LIMPIEZA': 'Material de Limpieza',
+                    'CALIBRACION': 'Calibración',
+                    'SOFTWARE': 'Software',
+                    'HOSPEDAJE': 'Hospedaje',
+                    'OTROS': 'Otros'
+                };
+                return nombres[tipo] || tipo;
+            }
+
+            totalGastos += parseFloat(gasto.costo);
+
+            const gastoHtml = `
+                <div class="gasto-item animate-fadeIn">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <div class="flex items-center mb-1">
+                                <span class="mr-2">${getTipoIcon(gasto.tipoGasto)}</span>
+                                <span class="font-semibold text-gray-800">${getTipoNombre(gasto.tipoGasto)}</span>
+                                ${gasto.nombrePieza ? `<span class="text-gray-600 ml-2">- ${gasto.nombrePieza}</span>` : ''}
+                            </div>
+                            ${gasto.descripcion ? `<p class="text-sm text-gray-600 mt-1">${gasto.descripcion}</p>` : ''}
+                        </div>
+                        <div class="flex items-center ml-4">
+                            <span class="font-bold text-primary mr-3">$${parseFloat(gasto.costo).toFixed(2)}</span>
+                            <button type="button" onclick="removeGasto(${index})"
+                                    class="text-red-500 hover:text-red-700 transition-colors duration-200">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            gastosListContainer.append(gastoHtml);
+        });
+
+        // Agregar total
+        if (gastosArray.length > 0) {
+            const totalHtml = `
+                <div class="mt-4 pt-4 border-t border-gray-200">
+                    <div class="flex justify-between items-center">
+                        <span class="font-semibold text-gray-700">Total:</span>
+                        <span class="font-bold text-lg text-primary">$${totalGastos.toFixed(2)}</span>
+                    </div>
+                </div>
+            `;
+            gastosListContainer.append(totalHtml);
+        }
+
+        // Actualizar el campo oculto con los datos de gastos
+        gastosDataInput.val(JSON.stringify(gastosArray));
+    }
+
+    // Función global para eliminar un gasto
+    window.removeGasto = function(index) {
+        gastosArray.splice(index, 1);
+        renderGastosList();
+    };
+
+    // Manejar el envío del formulario de gastos
+    gastoForm.on('submit', function(e) {
+        e.preventDefault();
+
+        const tipoGasto = $('#tipoGasto').val();
+        const costo = $('#costoGasto').val();
+        const nombrePieza = $('#nombrePieza').val();
+        const descripcion = $('#descripcionGasto').val();
+
+        // Validación adicional
+        if (!tipoGasto || !costo) {
+            alert('Por favor complete todos los campos requeridos.');
+            return;
+        }
+
+        const tiposQueRequierenNombre = ['PIEZA', 'HERRAMIENTA', 'CABLE', 'FUSIBLE', 'FILTRO', 'SENSOR', 'BATERIA', 'LUBRICANTE', 'MATERIAL_LIMPIEZA', 'SOFTWARE', 'OTROS'];
+        if (tiposQueRequierenNombre.includes(tipoGasto) && !nombrePieza) {
+            alert('Por favor especifique el elemento para este tipo de gasto.');
+            return;
+        }
+
+        // Crear objeto de gasto
+        const nuevoGasto = {
+            tipoGasto: tipoGasto,
+            costo: parseFloat(costo),
+            nombrePieza: tipoGasto === 'PIEZA' ? nombrePieza : null,
+            descripcion: descripcion || null
+        };
+
+        // Agregar al array
+        gastosArray.push(nuevoGasto);
+
+        // Renderizar lista actualizada
+        renderGastosList();
+
+        // Cerrar modal
+        hideGastosModal();
+    });
+
+    // Inicializar lista de gastos vacía
+    renderGastosList();
+
+    // Toast notification function
+    function showToast(message, type) {
+        var $toast = $('#toast');
+        $toast.text(message);
+        $toast
+            .removeClass('bg-green-500 bg-red-500 bg-blue-500')
+            .addClass(
+                type === 'success' ? 'bg-green-500' :
+                type === 'error' ? 'bg-red-500' :
+                'bg-blue-500'
+            );
+        $toast
+            .removeClass('hidden toast-leave')
+            .addClass('toast-enter');
+        setTimeout(function () {
+            $toast
+                .removeClass('toast-enter')
+                .addClass('toast-leave');
+            $toast.one('animationend', function () {
+                $toast.addClass('hidden');
+            });
+        }, 3000);
+    }
+
+    // Manejar envío del formulario de reporte
+    $('#reportForm').on('submit', function(e) {
+        e.preventDefault();
+
+        const form = this;
+        const formData = new FormData(form);
+
+        // asegurar que viajen estos dos siempre
+        formData.set('citaId', CITA_ID);
+        formData.set('equipoMedicoId', $('#equipoMedicoId').val());
+
+        // botón loading
+        const $submitBtn = $(form).find('button[type="submit"]');
+        const originalText = $submitBtn.html();
+        $submitBtn.prop('disabled', true).html(
+            `<i class="fas fa-spinner fa-spin mr-2"></i>${isEditMode ? 'Actualizando...' : 'Guardando...'}`
+        );
+
+        $.ajax({
+            url: isEditMode ? '/api/reportes/actualizar' : '/api/reportes/crear',
+            method: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            success: function(resp) {
+                if (!resp || resp.success === false) {
+                    const msg = (resp && (resp.error || resp.message)) || `No se pudo ${isEditMode ? 'actualizar' : 'crear'} el reporte`;
+                    showToast(msg, 'error');
+                    return;
+                }
+
+                showToast(isEditMode ? 'Reporte actualizado exitosamente' : 'Reporte creado exitosamente', 'success');
+
+                // cerrar modal y limpiar
+                hideReportModal();
+                form.reset();
+
+                // recargar estado visual del equipo en esta cita
+                if (currentEquipoId) {
+                    loadEquipoReportStatus(currentEquipoId);
+                }
+            },
+            error: function(xhr) {
+                let msg = 'Error de red o del servidor';
+                try {
+                    const j = JSON.parse(xhr.responseText);
+                    if (j && (j.error || j.message)) msg = j.error || j.message;
+                } catch(_) {}
+                showToast(msg, 'error');
+            },
+            complete: function() {
+                $submitBtn.prop('disabled', false).html(originalText);
+            }
+        });
+    });
+});
+</script>
+
+
+
+<!-- Animaciones y Estilos -->
+<style>
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(-20px) scale(0.95);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    @keyframes slideOut {
+        from {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        to {
+            opacity: 0;
+            transform: translateY(-20px) scale(0.95);
+        }
+    }
+
+    .toast-enter {
+        animation: slideIn 0.3s ease-out forwards;
+    }
+
+    .toast-leave {
+        animation: slideOut 0.2s ease-in forwards;
+    }
+
+    /* Estilos para items de gastos */
+    .gasto-item {
+        @apply bg-gray-50 p-4 rounded-lg border border-gray-200 hover:border-primary/30 transition-all duration-200;
+    }
+
+    /* Animación de entrada para elementos dinámicos */
+    .animate-fadeIn {
+        animation: fadeIn 0.3s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Status badges */
+    .status-badge {
+        transition: all 0.2s ease-in-out;
+    }
+
+    /* Hover effects para equipos */
+    .hover\:border-primary\/30:hover {
+        border-color: rgb(59 130 246 / 0.3);
+    }
+</style>
+
+</body>
+</html>

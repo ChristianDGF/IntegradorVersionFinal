@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+
+<head th:replace="fragments/navigation :: commonHead('Gestión de Empleados')"></head>
+
+<body class="bg-gray-50 font-sans">
+    <div class="flex h-screen">
+        <!-- Sidebar Navigation Component -->
+        <div th:replace="fragments/navigation :: sidebar('empleados')"></div>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <!-- Header -->
+            <div class="bg-white border-b border-gray-200 px-4 lg:px-6 py-6" style="height: 6.5rem;">
+                <div class="flex items-center h-full">
+                    <div>
+                        <h2 class="text-xl lg:text-2xl font-bold text-gray-800">Gestión de Empleados</h2>
+                        <p class="text-gray-600 mt-1 text-sm lg:text-base">Administra el personal y empleados del
+                            sistema</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content Area -->
+            <div class="p-6 overflow-auto flex-1">
+                <!-- Mensajes de éxito y error -->
+                <div th:if="${mensajeExito}" class="mb-6 bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg relative" role="alert">
+                    <div class="flex items-center">
+                        <i class="fas fa-check-circle mr-2"></i>
+                        <span th:text="${mensajeExito}"></span>
+                    </div>
+                    <button onclick="this.parentElement.style.display='none'" class="absolute top-0 bottom-0 right-0 px-4 py-3">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <div th:if="${mensajeError}" class="mb-6 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative" role="alert">
+                    <div class="flex items-center">
+                        <i class="fas fa-exclamation-circle mr-2"></i>
+                        <span th:text="${mensajeError}"></span>
+                    </div>
+                    <button onclick="this.parentElement.style.display='none'" class="absolute top-0 bottom-0 right-0 px-4 py-3">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <!-- Controls Toolbar -->
+                <div class="bg-white rounded-lg border border-gray-200 p-4 mb-6">
+                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
+                        <!-- Left side - Search -->
+                        <div class="flex items-center">
+                            <!-- Search Bar -->
+                            <div class="relative">
+                                <input id="empleadoSearch" type="text" placeholder="Buscar empleados por nombre, cédula o rol..."
+                                    class="pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent w-full sm:w-96 text-sm"
+                                    th:value="${search}">
+                                <i
+                                    class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                            </div>
+                        </div>
+
+                        <!-- Right side - Actions -->
+                        <div class="flex items-center space-x-3">
+                            <!-- Filter Dropdown -->
+                            <div class="relative">
+                                <button id="filterDropdown"
+                                    class="flex items-center space-x-2 px-4 py-2.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-sm">
+                                    <i class="fas fa-filter text-gray-500"></i>
+                                    <span class="text-gray-700">Filtros</span>
+                                    <i class="fas fa-chevron-down text-gray-400 text-xs"></i>
+                                </button>
+
+                                <!-- Dropdown Content -->
+                                <div id="filterDropdownContent"
+                                    class="hidden absolute right-0 mt-2 w-72 bg-white rounded-lg border border-gray-200 shadow-lg z-50">
+                                    <div class="p-4">
+                                        <h3 class="text-sm font-semibold text-gray-800 mb-3">Filtrar Empleados</h3>
+
+                                        <!-- Rol Filter -->
+                                        <div class="mb-4">
+                                            <label class="block text-xs font-medium text-gray-700 mb-2">Rol</label>
+                                            <div class="space-y-2">
+                                                <label class="flex items-center">
+                                                    <input id="filterTecnico" type="checkbox"
+                                                        class="w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary focus:ring-2"
+                                                        th:checked="${rol == 'Tecnico'}">
+                                                    <span class="ml-2 text-sm text-gray-600">Tecnico</span>
+                                                </label>
+                                                <label class="flex items-center">
+                                                    <input id="filterAdministrativo" type="checkbox"
+                                                        class="w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary focus:ring-2"
+                                                        th:checked="${rol == 'Personal Administrativo'}">
+                                                    <span class="ml-2 text-sm text-gray-600">Personal
+                                                        Administrativo</span>
+                                                </label>
+                                            </div>
+                                        </div>
+
+                                        <!-- Ubicación Filter -->
+                                        <div class="mb-4">
+                                            <label
+                                                class="block text-xs font-medium text-gray-700 mb-2">Ubicación</label>
+                                            <select id="filterUbicacion"
+                                                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                                                <option value="">Todas las ubicaciones</option>
+                                                <option value="santo-domingo" th:selected="${ubicacion == 'santo-domingo'}">Santo Domingo</option>
+                                                <option value="santiago" th:selected="${ubicacion == 'santiago'}">Santiago</option>
+                                                <option value="puerto-plata" th:selected="${ubicacion == 'puerto-plata'}">Puerto Plata</option>
+                                            </select>
+                                        </div>
+
+                                        <!-- Filter Actions -->
+                                        <div class="flex items-center justify-between pt-3 border-t border-gray-200">
+                                            <button
+                                                class="px-3 py-1.5 text-xs text-gray-600 hover:text-gray-800 transition-colors">
+                                                Limpiar
+                                            </button>
+                                            <button
+                                                class="px-4 py-1.5 bg-primary text-white text-xs rounded-lg hover:bg-blue-700 transition-colors">
+                                                Aplicar
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button onclick="openModal()"
+                                class="bg-primary hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg flex items-center space-x-2 transition-colors text-sm font-medium">
+                                <i class="fas fa-plus"></i>
+                                <span>Nuevo Empleado</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-gray-600">Total Empleados</p>
+                                <p id="totalEmpleados" class="text-2xl font-bold text-gray-900" th:text="${page != null ? page.totalElements : #lists.size(users)}">0</p>
+                            </div>
+                            <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-users-cog text-purple-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-gray-600">Tecnicos</p>
+                                <p class="text-2xl font-bold text-blue-600"
+                                    th:text="${#lists.size(users.?[rol == 'Tecnico'])}">0</p>
+                            </div>
+                            <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-tools text-blue-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-gray-600">Administrativos</p>
+                                <p class="text-2xl font-bold text-green-600"
+                                    th:text="${#lists.size(users.?[rol == 'Personal Administrativo'])}">0</p>
+                            </div>
+                            <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-user-tie text-green-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-gray-600">Activos</p>
+                                <p class="text-2xl font-bold text-orange-600" th:text="${#lists.size(users)}">0</p>
+                            </div>
+                            <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-user-check text-orange-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div id="empleadosTableContainer" th:fragment="empleadosTable" class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <span id="empleadosMeta" class="hidden" th:attr="data-total=${page.totalElements}"></span>
+                    <div class="p-6 border-b border-gray-100">
+                        <h3 class="text-lg font-semibold text-gray-800">Lista de Empleados</h3>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Empleado</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Contacto</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Rol</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Ubicación</th>
+                                    <th
+                                        class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <tr th:each="emp : ${users}" class="hover:bg-gray-50 transition-colors">
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <div class="w-10 h-10 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center text-white font-semibold text-sm"
+                                                th:text="${#strings.substring(emp.nombre, 0, 2).toUpperCase()}">JD</div>
+                                            <div class="ml-4">
+                                                <div class="text-sm font-medium text-gray-900" th:text="${emp.nombre}">
+                                                    Juan Pérez</div>
+                                                <div class="text-sm text-gray-500" th:text="${emp.cedula}">001-1234567-8
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="text-sm text-gray-900" th:text="${emp.email}">juan@example.com</div>
+                                        <div class="text-sm text-gray-500" th:text="${emp.telefono}">+1 (555) 000-0000
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span th:if="${emp.rol == 'Tecnico'}"
+                                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                            <i class="fas fa-tools mr-1"></i>
+                                            Tecnico
+                                        </span>
+                                        <span th:if="${emp.rol == 'Personal Administrativo'}"
+                                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                            <i class="fas fa-user-tie mr-1"></i>
+                                            Administrativo
+                                        </span>
+                                        <span
+                                            th:unless="${emp.rol == 'Tecnico' || emp.rol == 'Personal Administrativo'}"
+                                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800"
+                                            th:text="${emp.rol}">
+                                            Otro
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="text-sm text-gray-900"
+                                            th:text="${emp.direccion ?: 'No especificada'}">Santo Domingo</div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                        <div class="flex items-center justify-end space-x-2">
+                                            <a th:href="@{/empleado/visualizar/{id}(id=${emp.codigoUsuario})}"
+                                                class="text-blue-600 hover:text-blue-900 p-2 hover:bg-blue-50 rounded-lg transition-colors"
+                                                title="Ver perfil del empleado">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <button
+                                                class="text-green-600 hover:text-green-900 p-2 hover:bg-green-50 rounded-lg transition-colors"
+                                                onclick="openEditModal(this)" th:data-emp-id="${emp.codigoUsuario}"
+                                                th:data-emp-username="${emp.username}" th:data-emp-email="${emp.email}"
+                                                th:data-emp-nombre="${emp.nombre}" th:data-emp-cedula="${emp.cedula}"
+                                                th:data-emp-telefono="${emp.telefono}"
+                                                th:data-emp-direccion="${emp.direccion}" th:data-emp-rol="${emp.rol}"
+                                                title="Editar empleado">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button
+                                                class="btn-delete text-red-600 hover:text-red-900 p-2 hover:bg-red-50 rounded-lg transition-colors"
+                                                th:data-empleado-id="${emp.codigoUsuario}"
+                                                th:data-empleado-nombre="${emp.nombre}"
+                                                title="Eliminar empleado">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(users)}">
+                                    <td colspan="5" class="px-6 py-8 text-center">
+                                        <div class="text-gray-500">
+                                            <i class="fas fa-users-cog text-4xl mb-4"></i>
+                                            <p class="text-lg font-medium">No hay empleados registrados</p>
+                                            <p class="mt-1">Comienza agregando tu primer empleado al sistema</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between border-t border-gray-100 space-y-3 md:space-y-0" th:if="${page != null}">
+                        <div class="flex items-center space-x-3 text-sm text-gray-600" th:if="${page.totalElements > 0}">
+                            <span>Mostrando</span>
+                            <span class="font-medium" th:text="${page.number * page.size + 1}">1</span>
+                            <span>-</span>
+                            <span class="font-medium" th:text="${(page.number + 1) * page.size > page.totalElements ? page.totalElements : (page.number + 1) * page.size}">10</span>
+                            <span>de</span>
+                            <span class="font-semibold" th:text="${page.totalElements}">0</span>
+                            <span>empleados</span>
+                            <form th:action="@{/empleados}" method="get" class="ml-4 ajax-size-form">
+                                <input type="hidden" name="page" value="0"/>
+                                <input type="hidden" name="sort" th:value="${sort}"/>
+                                <input type="hidden" name="dir" th:value="${dir}"/>
+                                <input type="hidden" name="search" th:value="${search}"/>
+                                <input type="hidden" name="rol" th:value="${rol}"/>
+                                <input type="hidden" name="ubicacion" th:value="${ubicacion}"/>
+                                <label class="text-gray-600 mr-2">Por página</label>
+                                <select name="size" class="border border-gray-300 rounded-lg px-2 py-1 text-sm" onchange="this.form.submit()">
+                                    <option th:value="10" th:selected="${size == 10}">10</option>
+                                    <option th:value="20" th:selected="${size == 20}">20</option>
+                                    <option th:value="50" th:selected="${size == 50}">50</option>
+                                    <option th:value="100" th:selected="${size == 100}">100</option>
+                                </select>
+                            </form>
+                        </div>
+                        <div class="flex items-center justify-end space-x-2" th:if="${page.totalPages > 1}">
+                            <a th:href="@{/empleados(page=${page.number - 1}, size=${size}, sort=${sort}, dir=${dir}, search=${search}, rol=${rol}, ubicacion=${ubicacion})}" data-ajax-page="true"
+                               class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50"
+                               th:classappend="${page.first} ? ' pointer-events-none opacity-50'">
+                                <i class="fas fa-chevron-left mr-1"></i>
+                                Anterior
+                            </a>
+                            <div class="hidden md:flex items-center">
+                                <a th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}" data-ajax-page="true"
+                                   th:href="@{/empleados(page=${i}, size=${size}, sort=${sort}, dir=${dir}, search=${search}, rol=${rol}, ubicacion=${ubicacion})}"
+                                   th:text="${i + 1}"
+                                   class="mx-1 px-3 py-1.5 border rounded-lg text-sm"
+                                   th:classappend="${i == page.number} ? ' bg-primary text-white border-primary' : ' bg-white text-gray-700 border-gray-300 hover:bg-gray-50'">
+                                </a>
+                            </div>
+                            <a th:href="@{/empleados(page=${page.number + 1}, size=${size}, sort=${sort}, dir=${dir}, search=${search}, rol=${rol}, ubicacion=${ubicacion})}" data-ajax-page="true"
+                               class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50"
+                               th:classappend="${page.last} ? ' pointer-events-none opacity-50'">
+                                Siguiente
+                                <i class="fas fa-chevron-right ml-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="employeeModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-screen overflow-y-auto">
+                <form id="employeeForm" th:action="@{/empleados/crear}" th:object="${nuevoPersonal}" method="post">
+                    <input type="hidden" id="employeeId" name="codigoUsuario" value="">
+                    <div class="p-6 border-b border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <h3 id="modalTitle" class="text-lg font-semibold text-gray-900">Nuevo Empleado</h3>
+                            <button type="button" onclick="closeModal()"
+                                class="text-gray-400 hover:text-gray-600 transition-colors">
+                                <i class="fas fa-times text-xl"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="p-6 space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Usuario</label>
+                                <input type="text" th:field="*{username}"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                    placeholder="Nombre de usuario" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Correo Electrónico</label>
+                                <input id="inputEmail" type="email" th:field="*{email}"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                    placeholder="email@ejemplo.com" required>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
+                                <input type="password" id="passwordField" th:field="*{password}"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                    placeholder="••••••••" required>
+                                <p id="passwordHelp" class="text-xs text-gray-500 mt-1 hidden">Deje en blanco para
+                                    mantener la contraseña actual</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Nombre Completo</label>
+                                <input type="text" th:field="*{nombre}"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                    placeholder="Nombre y apellidos" required>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Cédula</label>
+                                <input type="text" th:field="*{cedula}" id="cedula"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                    placeholder="000-0000000-0" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Teléfono</label>
+                                <input type="text" th:field="*{telefono}" id="telefono"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                    placeholder="(000) 000-0000">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Dirección</label>
+                                <input type="text" th:field="*{direccion}"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                    placeholder="Dirección completa" maxlength="250">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Rol</label>
+                                <select th:field="*{rol}"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                    required>
+                                    <option value="">Seleccione un rol</option>
+                                    <option value="Tecnico">Tecnico</option>
+                                    <option value="Personal Administrativo">Personal Administrativo</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-6 border-t border-gray-200 bg-gray-50 rounded-b-xl">
+                        <div class="flex items-center justify-end space-x-3">
+                            <button type="button" onclick="closeModal()"
+                                class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                                Cancelar
+                            </button>
+                            <button type="submit" id="submitButton"
+                                class="px-4 py-2 text-sm font-medium text-white bg-primary border border-transparent rounded-lg hover:bg-blue-700 transition-colors">
+                                Crear Empleado
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmación de Eliminación -->
+    <div id="deleteModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-md w-full">
+                <div class="p-6">
+                    <div class="flex items-center justify-center w-12 h-12 mx-auto bg-red-100 rounded-full">
+                        <i class="fas fa-exclamation-triangle text-red-600 text-xl"></i>
+                    </div>
+                    <div class="mt-4 text-center">
+                        <h3 class="text-lg font-semibold text-gray-900">Confirmar Eliminación</h3>
+                        <p class="mt-2 text-sm text-gray-500">¿Está seguro que desea eliminar al empleado <strong
+                                id="employeeName"></strong>?</p>
+                        <p class="mt-1 text-xs text-gray-400">Esta acción no se puede deshacer.</p>
+                    </div>
+                </div>
+                <div class="px-6 py-4 bg-gray-50 rounded-b-xl border-t border-gray-200">
+                    <div class="flex items-center justify-end space-x-3">
+                        <button type="button" onclick="closeDeleteModal()"
+                            class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                            Cancelar
+                        </button>
+                        <button type="button" id="confirmDeleteBtn"
+                            class="px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-lg hover:bg-red-700 transition-colors">
+                            <i class="fas fa-trash mr-2"></i>
+                            Eliminar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.inputmask/5.0.9/jquery.inputmask.min.js"></script>
+
+    <script>
+        function openModal() {
+            // Reset form for create mode
+            document.getElementById('employeeForm').reset();
+            document.getElementById('employeeId').value = '';
+            document.getElementById('employeeId').name = ''; // No enviar codigoUsuario al crear
+            document.getElementById('modalTitle').textContent = 'Nuevo Empleado';
+            document.getElementById('submitButton').textContent = 'Crear Empleado';
+            document.getElementById('employeeForm').action = '/empleados/crear';
+            document.getElementById('passwordField').required = true;
+            document.getElementById('passwordHelp').classList.add('hidden');
+            document.getElementById('employeeModal').classList.remove('hidden');
+            document.getElementById('inputEmail').readOnly = false;
+            document.getElementById('cedula').readOnly = false;
+        }
+
+        function openEditModal(button) {
+            // Get employee data from button attributes
+            const empId = button.getAttribute('data-emp-id');
+            const empUsername = button.getAttribute('data-emp-username');
+            const empEmail = button.getAttribute('data-emp-email');
+            const empNombre = button.getAttribute('data-emp-nombre');
+            const empCedula = button.getAttribute('data-emp-cedula');
+            const empTelefono = button.getAttribute('data-emp-telefono');
+            const empDireccion = button.getAttribute('data-emp-direccion');
+            const empRol = button.getAttribute('data-emp-rol');
+
+            // Set form to edit mode
+            document.getElementById('employeeId').value = empId;
+            document.getElementById('employeeId').name = 'codigoUsuario'; // Restaurar name para editar
+            document.getElementById('modalTitle').textContent = 'Editar Empleado';
+            document.getElementById('submitButton').textContent = 'Actualizar Empleado';
+            document.getElementById('employeeForm').action = '/empleados/editar';
+            document.getElementById('passwordField').required = false;
+            document.getElementById('passwordHelp').classList.remove('hidden');
+            document.getElementById('inputEmail').readOnly = true;
+            document.getElementById('cedula').readOnly = true;
+
+            // Populate form fields
+            document.querySelector('input[name="username"]').value = empUsername || '';
+            document.querySelector('input[name="email"]').value = empEmail || '';
+            document.querySelector('input[name="nombre"]').value = empNombre || '';
+            document.querySelector('input[name="cedula"]').value = empCedula || '';
+            document.querySelector('input[name="telefono"]').value = empTelefono || '';
+            document.querySelector('input[name="direccion"]').value = empDireccion || '';
+            document.querySelector('select[name="rol"]').value = empRol || '';
+            document.querySelector('input[name="password"]').value = '';
+
+            // Show modal
+            document.getElementById('employeeModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('employeeModal').classList.add('hidden');
+            document.getElementById('employeeForm').reset();
+        }
+
+        $(document).ready(function () {
+            $('#telefono').inputmask('(999)-999-9999');
+            $('#cedula').inputmask('999-9999999-9');
+
+            // Filter dropdown functionality
+            $('#filterDropdown').click(function (e) {
+                e.stopPropagation();
+                $('#filterDropdownContent').toggleClass('hidden');
+            });
+
+            // Close dropdown when clicking outside
+            $(document).click(function (e) {
+                if (!$(e.target).closest('#filterDropdown, #filterDropdownContent').length) {
+                    $('#filterDropdownContent').addClass('hidden');
+                }
+            });
+
+            // Prevent dropdown from closing when clicking inside it
+            $('#filterDropdownContent').click(function (e) {
+                e.stopPropagation();
+            });
+
+            // Clear filters functionality (server-side refresh)
+            $('#filterDropdownContent').on('click', 'button:contains("Limpiar")', function (e) {
+                e.preventDefault();
+                // Clear UI
+                $('#empleadoSearch').val('');
+                $('#filterTecnico').prop('checked', false);
+                $('#filterAdministrativo').prop('checked', false);
+                $('#filterUbicacion').val('');
+                $('#filterDropdownContent input[type="date"]').val('');
+
+                // Build URL with current sort/dir/size and reset to page 0
+                const $sizeForm = $('#empleadosTableContainer form.ajax-size-form');
+                const size = $sizeForm.find('select[name="size"]').val() || 10;
+                const sort = $sizeForm.find('input[name="sort"]').val() || 'codigoUsuario';
+                const dir = $sizeForm.find('input[name="dir"]').val() || 'desc';
+                let url = '/empleados?page=0&size=' + size + '&sort=' + encodeURIComponent(sort) + '&dir=' + encodeURIComponent(dir) + '&ajax=true';
+                loadEmpleadosTable(url);
+                showFilterMessage('Filtros limpiados correctamente', 'success');
+            });
+
+            // Apply filters functionality (server-side refresh)
+            $('#filterDropdownContent').on('click', 'button:contains("Aplicar")', function (e) {
+                e.preventDefault();
+                const search = $('#empleadoSearch').val();
+                const rolTecnico = $('#filterTecnico').is(':checked');
+                const rolAdmin = $('#filterAdministrativo').is(':checked');
+                const ubicacion = $('#filterUbicacion').val();
+
+                let rolParam = '';
+                if (rolTecnico && !rolAdmin) rolParam = 'Tecnico';
+                if (!rolTecnico && rolAdmin) rolParam = 'Personal Administrativo';
+
+                const $sizeForm = $('#empleadosTableContainer form.ajax-size-form');
+                const size = $sizeForm.find('select[name="size"]').val() || 10;
+                const sort = $sizeForm.find('input[name="sort"]').val() || 'codigoUsuario';
+                const dir = $sizeForm.find('input[name="dir"]').val() || 'desc';
+                let url = '/empleados?page=0&size=' + size + '&sort=' + encodeURIComponent(sort) + '&dir=' + encodeURIComponent(dir);
+                if (search) url += '&search=' + encodeURIComponent(search);
+                if (rolParam) url += '&rol=' + encodeURIComponent(rolParam);
+                if (ubicacion) url += '&ubicacion=' + encodeURIComponent(ubicacion);
+                url += '&ajax=true';
+
+                loadEmpleadosTable(url);
+                $('#filterDropdownContent').addClass('hidden');
+                showFilterMessage('Filtros aplicados correctamente', 'success');
+            });
+
+            // Function to apply filters to the table
+            function applyFilters() {
+                const tecnicoFilter = $('#filterDropdownContent input[type="checkbox"]:eq(0)').is(':checked');
+                const administrativoFilter = $('#filterDropdownContent input[type="checkbox"]:eq(1)').is(':checked');
+                const ubicacionFilter = $('#filterDropdownContent select').val();
+                const fechaDesde = $('#filterDropdownContent input[type="date"]:eq(0)').val();
+                const fechaHasta = $('#filterDropdownContent input[type="date"]:eq(1)').val();
+
+                // Show/hide table rows based on filters
+                $('tbody tr').each(function () {
+                    let showRow = true;
+                    const $row = $(this);
+
+                    // Skip empty state row
+                    if ($row.find('td[colspan]').length > 0) {
+                        return;
+                    }
+
+                    // Check role filter
+                    if ((tecnicoFilter || administrativoFilter) && !(tecnicoFilter && administrativoFilter)) {
+                        const hasTecnico = $row.find('.bg-blue-100').length > 0;
+                        const hasAdministrativo = $row.find('.bg-green-100').length > 0;
+
+                        if (tecnicoFilter && !hasTecnico) showRow = false;
+                        if (administrativoFilter && !hasAdministrativo) showRow = false;
+                    }
+
+                    // Check ubicacion filter
+                    if (ubicacionFilter && ubicacionFilter !== '') {
+                        const ubicacionText = $row.find('td:eq(3)').text().toLowerCase();
+                        if (!ubicacionText.includes(ubicacionFilter.toLowerCase().replace('-', ' '))) {
+                            showRow = false;
+                        }
+                    }
+
+                    // Show or hide the row
+                    if (showRow) {
+                        $row.show();
+                    } else {
+                        $row.hide();
+                    }
+                });
+
+                // Update visible count
+                updateVisibleCount();
+            }
+
+            // Function to update visible count
+            function updateVisibleCount() {
+                const visibleRows = $('tbody tr:visible').not(':has(td[colspan])').length;
+                const totalRows = $('tbody tr').not(':has(td[colspan])').length;
+
+                // Update stats if needed
+                console.log(`Mostrando ${visibleRows} de ${totalRows} empleados`);
+            }
+
+            // Function to show filter messages
+            function showFilterMessage(message, type) {
+                // Remove existing messages
+                $('.filter-message').remove();
+
+                // Create message element
+                const messageClass = type === 'success' ? 'bg-green-100 text-green-800 border-green-200' : 'bg-red-100 text-red-800 border-red-200';
+                const messageHtml = `
+                <div class="filter-message fixed top-20 right-6 px-4 py-2 rounded-lg border ${messageClass} shadow-lg z-50">
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i>
+                        <span class="text-sm font-medium">${message}</span>
+                    </div>
+                </div>
+            `;
+
+                // Add to page
+                $('body').append(messageHtml);
+
+                // Auto remove after 3 seconds
+                setTimeout(() => {
+                    $('.filter-message').fadeOut(300, function () { $(this).remove(); });
+                }, 3000);
+            }
+        });
+
+        // Funciones para el modal de eliminación
+        function confirmarEliminacion(empleadoId, empleadoNombre) {
+            document.getElementById('employeeName').textContent = empleadoNombre;
+            document.getElementById('deleteModal').classList.remove('hidden');
+
+            // Configurar el botón de confirmación
+            document.getElementById('confirmDeleteBtn').onclick = function () {
+                eliminarEmpleado(empleadoId);
+            };
+        }
+
+        // Event listener para botones de eliminar
+        $(document).on('click', '.btn-delete', function () {
+        const empleadoId = $(this).data('empleado-id');
+        const empleadoNombre = $(this).data('empleado-nombre');
+        confirmarEliminacion(empleadoId, empleadoNombre);
+    });
+
+    function closeDeleteModal() {
+        document.getElementById('deleteModal').classList.add('hidden');
+    }
+
+    function eliminarEmpleado(empleadoId) {
+        // Mostrar estado de carga
+        const deleteBtn = document.getElementById('confirmDeleteBtn');
+        const originalText = deleteBtn.innerHTML;
+        deleteBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Eliminando...';
+        deleteBtn.disabled = true;
+
+        // Realizar la eliminación
+        window.location.href = '/empleados/eliminar/' + empleadoId;
+    }
+    </script>
+
+    <script>
+        // AJAX pagination for empleados
+        function appendAjaxParam(url) {
+            return url + (url.indexOf('?') > -1 ? '&' : '?') + 'ajax=true';
+        }
+        function loadEmpleadosTable(url) {
+            $.get(url, function(fragmentHtml) {
+                $('#empleadosTableContainer').replaceWith(fragmentHtml);
+                const total = $('#empleadosTableContainer #empleadosMeta').data('total');
+                if (typeof total !== 'undefined') {
+                    $('#totalEmpleados').text(total);
+                }
+            });
+        }
+        $(document).on('click', '#empleadosTableContainer a[data-ajax-page="true"]', function (e) {
+            e.preventDefault();
+            const url = appendAjaxParam($(this).attr('href'));
+            loadEmpleadosTable(url);
+        });
+        $(document).on('change', '#empleadosTableContainer form.ajax-size-form select', function () {
+            const $form = $(this).closest('form');
+            let url = $form.attr('action') + '?' + $form.serialize();
+            url = appendAjaxParam(url);
+            loadEmpleadosTable(url);
+        });
+    </script>
+
+    <script>
+        function openEditModal() {
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').classList.add('hidden');
+        }
+
+        function openPasswordModal() {
+            document.getElementById('passwordModal').classList.remove('hidden');
+        }
+
+        function closePasswordModal() {
+            document.getElementById('passwordModal').classList.add('hidden');
+        }
+
+        $(document).ready(function () {
+            // Máscaras con limpieza si queda incompleto
+            $('#telefono').inputmask({
+                mask: '(999)-999-9999',
+                clearIncomplete: true,
+                showMaskOnHover: false,
+                onincomplete: function() {
+                    this.setCustomValidity('Complete el teléfono.');
+                },
+                oncomplete: function() {
+                    this.setCustomValidity('');
+                }
+            });
+
+            $('#cedula').inputmask({
+                mask: '999-9999999-9',
+                clearIncomplete: true,
+                showMaskOnHover: false,
+                onincomplete: function() {
+                    this.setCustomValidity('Complete la cédula.');
+                },
+                oncomplete: function() {
+                    this.setCustomValidity('');
+                }
+            });
+
+            // Bloquea el submit si alguna máscara está incompleta
+            $('#employeeForm').on('submit', function(e){
+                const telOk = $('#telefono').inputmask('isComplete');
+                const cedOk = $('#cedula').inputmask('isComplete');
+
+                if (!telOk || !cedOk) {
+                    e.preventDefault();
+
+                    // Fuerza el mensaje nativo y enfoca el primero incompleto
+                    if (!cedOk) { document.getElementById('cedula').reportValidity(); $('#cedula').focus(); return; }
+                    if (!telOk) { document.getElementById('telefono').reportValidity(); $('#telefono').focus(); }
+                }
+            });
+
+        });
+    </script>
+
+</body>
+
+</html>

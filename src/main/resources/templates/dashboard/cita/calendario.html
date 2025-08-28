@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="fragments/navigation :: commonHead('Gestión de Citas')"></head>
+
+<style>
+    /* CSS Variables */
+    :root {
+        --hour-columns: 10; /* Default value for timeline grid columns */
+    }
+
+    /* Base styles for the calendar */
+    .calendar-container {
+        transition: all 0.3s ease;
+    }
+
+    /* Weekly view styles - Google Calendar style */
+    .weekly-view {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .calendar-with-controls {
+        border: 1px solid #e5e7eb;
+        border-radius: 0.75rem;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        background-color: #ffffff;
+    }
+
+    .week-calendar-container {
+        background-color: #ffffff;
+        overflow: hidden;
+    }
+
+    .week-calendar-header {
+        display: grid;
+        grid-template-columns: 80px repeat(7, 1fr);
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        border-bottom: 2px solid #e5e7eb;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+
+    .week-calendar-header .time-spacer {
+        border-right: 1px solid #e5e7eb;
+        background-color: #f8fafc;
+    }
+
+
+
+    .week-calendar-header .day-header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem 0.5rem;
+        border-right: 1px solid #e5e7eb;
+        background-color: #ffffff;
+        position: relative;
+        min-height: 100px;
+    }
+
+    .week-calendar-header .day-header:last-child {
+        border-right: none;
+    }
+
+    .week-calendar-header .day-header.today {
+        background-color: #6366f1;
+        color: white;
+    }
+
+    .day-name {
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        margin-bottom: 0.25rem;
+        color: #6b7280;
+    }
+
+    .week-calendar-header .day-header.today .day-name {
+        color: white;
+    }
+
+    .day-number {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #1f2937;
+    }
+
+    .week-calendar-header .day-header.today .day-number {
+        color: white;
+    }
+
+    .citas-indicator {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 8px;
+        height: 8px;
+        background-color: #ef4444;
+        border-radius: 50%;
+    }
+
+    .week-calendar-body {
+        max-height: 70vh;
+        overflow-y: auto;
+    }
+
+    .hour-row {
+        display: grid;
+        grid-template-columns: 80px repeat(7, 1fr);
+        border-bottom: 1px solid #e5e7eb;
+        min-height: 80px;
+        transition: min-height 0.2s ease;
+    }
+
+    .hour-row.expanded {
+        min-height: auto;
+    }
+
+    .hour-label {
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 0.75rem 0.5rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #6b7280;
+        background-color: #f8fafc;
+        border-right: 1px solid #e5e7eb;
+        position: sticky;
+        left: 0;
+        z-index: 5;
+    }
+
+    .day-cell {
+        border-right: 1px solid #f1f5f9;
+        position: relative;
+        padding: 0.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        background-color: #ffffff;
+        min-height: 80px;
+    }
+
+    .day-cell:last-child {
+        border-right: none;
+    }
+
+    .day-cell:hover {
+        background-color: #f8fafc;
+    }
+
+    .day-cell.multiple-citas {
+        min-height: 120px;
+    }
+
+    .day-cell.many-citas {
+        min-height: 160px;
+    }
+
+    .day-cell.very-many-citas {
+        min-height: 200px;
+    }
+
+    .separador {
+        margin-bottom: 5px;
+        margin-top: 5px;
+        width: 100%;
+        height: 0.5px;
+        background-color: #dfdfdf;
+    }
+
+    .text-detallecita {
+        font-size: 0.9rem;
+    }
+
+    /* Calendar controls */
+    .calendar-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem 1.5rem;
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        border-bottom: 1px solid #e5e7eb;
+        margin-bottom: 0;
+    }
+
+    .calendar-controls-left {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .time-range-control {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.875rem;
+        color: #6b7280;
+    }
+
+    .time-range-control select {
+        padding: 0.25rem 0.5rem;
+        border: 1px solid #d1d5db;
+        border-radius: 0.375rem;
+        font-size: 0.875rem;
+        background-color: white;
+    }
+
+    .format-toggle {
+        display: flex;
+        background-color: #f3f4f6;
+        border-radius: 0.5rem;
+        padding: 0.125rem;
+    }
+
+    .format-toggle button {
+        padding: 0.25rem 0.75rem;
+        border: none;
+        background: transparent;
+        border-radius: 0.375rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #6b7280;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .format-toggle button.active {
+        background-color: white;
+        color: #1f2937;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    }
+
+    /* Custom scrollbar styling */
+    .week-calendar-body::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .week-calendar-body::-webkit-scrollbar-track {
+        background: #f8f9fa;
+        border-radius: 4px;
+    }
+
+    .week-calendar-body::-webkit-scrollbar-thumb {
+        background: #d1d5db;
+        border-radius: 4px;
+        transition: background 0.2s;
+    }
+
+    .week-calendar-body::-webkit-scrollbar-thumb:hover {
+        background: #9ca3af;
+    }
+
+    /* Firefox scrollbar */
+    .week-calendar-body {
+        scrollbar-width: thin;
+        scrollbar-color: #d1d5db #f8f9fa;
+    }
+
+    .cita-block {
+        background: #ffffff;
+        color: #374151;
+        border-radius: 0.5rem;
+        padding: 0.75rem;
+        margin-bottom: 0.5rem;
+        font-size: 0.75rem;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: 1px solid #6b7280;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        min-height: 70px;
+        position: relative;
+        overflow: hidden;
+        width: 100%;
+        flex-shrink: 0;
+    }
+
+    .cita-block::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: #6b7280;
+        border-radius: 0.5rem 0.5rem 0 0;
+    }
+
+    .cita-block:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.12);
+        z-index: 10;
+        background: #f9fafb;
+    }
+
+    .cita-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+
+    .cita-id {
+        font-weight: 700;
+        font-size: 0.8rem;
+        color: #1f2937;
+    }
+
+    .cita-time {
+        font-size: 0.7rem;
+        color: #6b7280;
+        background: #f3f4f6;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.375rem;
+        font-weight: 500;
+    }
+
+    .cita-info {
+        font-size: 0.7rem;
+        color: #4b5563;
+        line-height: 1.4;
+    }
+
+    .cita-info div {
+        margin-bottom: 0.375rem;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .cita-info strong {
+        font-weight: 600;
+        color: #374151;
+        min-width: 40px;
+    }
+
+    .cita-info .value {
+        flex: 1;
+        font-weight: 500;
+    }
+
+    .cita-estado {
+        font-size: 0.65rem;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.375rem;
+        font-weight: 500;
+        text-align: center;
+        margin-top: 0.5rem;
+    }
+
+    .cita-location {
+        font-size: 0.65rem;
+        color: #6b7280;
+        margin-top: 0.5rem;
+        font-style: normal;
+        border-top: 1px solid #e5e7eb;
+        padding-top: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+    }
+
+    .cita-location i {
+        font-size: 0.7rem;
+        color: #9ca3af;
+    }
+
+    .cita-block.estado-completada {
+        border-color: #059669;
+    }
+
+    .cita-block.estado-completada::before {
+        background: #059669;
+    }
+
+    .cita-block.estado-cancelada {
+        border-color: #dc2626;
+    }
+
+    .cita-block.estado-cancelada::before {
+        background: #dc2626;
+    }
+
+    .cita-block.estado-pendiente {
+        border-color: #d97706;
+    }
+
+    .cita-block.estado-pendiente::before {
+        background: #d97706;
+    }
+
+    .cita-block.estado-en-progreso {
+        border-color: #7c3aed;
+    }
+
+    .cita-block.estado-en-progreso::before {
+        background: #7c3aed;
+    }
+
+    /* Tick marks for half hours */
+    .half-hour-tick {
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        width: 1px;
+        height: 10px;
+        background-color: #9ca3af;
+        transform: translateX(-0.5px);
+    }
+
+    /* Quarter hour tick marks */
+    .quarter-hour-tick {
+        position: absolute;
+        bottom: 0;
+        width: 1px;
+        height: 6px;
+        background-color: #d1d5db;
+        transform: translateX(-0.5px);
+    }
+
+    .quarter-hour-tick.first {
+        left: 25%;
+    }
+
+    .quarter-hour-tick.third {
+        left: 75%;
+    }
+
+    /* Full calendar view styles */
+    .full-calendar-view {
+        display: none;
+    }
+
+    .full-calendar-view.active {
+        display: block;
+    }
+
+    .calendar-day-grid-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        border: 1px solid #e5e7eb;
+        background-color: #ffffff;
+        transition: background-color 0.2s, border-color 0.2s;
+        position: relative;
+        min-height: 4rem;
+        cursor: pointer;
+    }
+
+    .calendar-day-grid-item:hover {
+        background-color: #f9fafb;
+        border-color: #6366f1;
+    }
+
+    .calendar-day-grid-item.today {
+        background-color: #6366f1;
+        color: white;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        border-color: #4f46e5;
+    }
+
+    .calendar-day-grid-item .day-number {
+        font-weight: 600;
+        font-size: 1.125rem;
+        margin-bottom: 0.5rem;
+        color: #1f2937;
+    }
+
+    .calendar-day-grid-item.today .day-number {
+        color: white;
+    }
+
+    .calendar-event-indicator {
+        width: 0.375rem;
+        height: 0.375rem;
+        background-color: #3b82f6;
+        border-radius: 50%;
+        margin-top: 0.25rem;
+    }
+
+    /* Modal animations */
+    .modal {
+        animation: fadeIn 0.3s ease-out;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+
+    .modal > div {
+        animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+        from {
+            transform: translateY(-20px);
+            opacity: 0;
+        }
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .week-header {
+            grid-template-columns: 40px repeat(7, 1fr);
+        }
+
+        .day-card {
+            min-height: 60px;
+            padding: 0.5rem;
+        }
+
+        .day-number {
+            font-size: 1rem;
+        }
+
+        .timeline-controls {
+            flex-direction: column;
+            gap: 0.5rem;
+            align-items: flex-start;
+        }
+
+        .hour-column {
+            min-width: 150px;
+        }
+
+        .hour-content {
+            min-height: 100px;
+            gap: 0.375rem;
+        }
+
+        .cita-block {
+            font-size: 0.75rem;
+            padding: 0.75rem;
+            min-height: 70px;
+        }
+
+        .cita-header {
+            margin-bottom: 0.5rem;
+        }
+
+        .cita-id {
+            font-size: 0.8rem;
+        }
+
+        .cita-time {
+            font-size: 0.7rem;
+            padding: 0.2rem 0.4rem;
+        }
+
+        .cita-info {
+            font-size: 0.65rem;
+        }
+
+        .cita-info div {
+            margin-bottom: 0.25rem;
+        }
+
+        .cita-location {
+            font-size: 0.6rem;
+            margin-top: 0.5rem;
+            padding-top: 0.375rem;
+            gap: 0.25rem;
+        }
+
+        .timeline-grid {
+            max-height: 400px;
+        }
+
+        .hour-header {
+            height: 35px;
+            font-size: 0.75rem;
+        }
+    }
+</style>
+<body class="bg-gray-50 font-sans antialiased">
+<div class="flex h-screen">
+    <div th:replace="${#authentication.principal.rol != null and #authentication.principal.rol.equalsIgnoreCase('tecnico')} ? ~{fragments/Tnavigation :: sidebar('agenda')} : ~{fragments/navigation :: sidebar('citas')}"></div>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 overflow-y-auto p-5">
+        <div class="bg-white p-6 rounded-lg shadow-sm">
+            <!-- Header -->
+            <div class="flex items-center justify-between mb-6">
+                <h1 class="text-3xl font-bold text-gray-800">Calendario de Citas</h1>
+                <div class="flex items-center space-x-3">
+                    <button id="toggleViewBtn"
+                            class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2 px-4 rounded-lg transition-colors duration-200">
+                        <i class="fas fa-calendar-alt mr-2"></i>
+                        <span id="toggleViewText">Vista Completa</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Weekly View (Default) -->
+            <div id="weeklyView" class="weekly-view">
+                <!-- Week Navigation -->
+                <div class="flex items-center justify-between mb-4">
+                    <button id="prevWeek" class="p-2 rounded-full hover:bg-gray-100 transition-colors duration-200">
+                        <i class="fas fa-chevron-left text-gray-600 text-xl"></i>
+                    </button>
+                    <h2 id="currentWeekRange" class="text-xl font-semibold text-gray-700"></h2>
+                    <button id="nextWeek" class="p-2 rounded-full hover:bg-gray-100 transition-colors duration-200">
+                        <i class="fas fa-chevron-right text-gray-600 text-xl"></i>
+                    </button>
+                </div>
+
+                <!-- Calendar Container with Integrated Controls -->
+                <div class="calendar-with-controls">
+                    <!-- Calendar Controls -->
+                    <div class="calendar-controls">
+                        <div class="calendar-controls-left">
+                            <div class="time-range-control">
+                                <span>Desde:</span>
+                                <select id="startHour">
+                                    <option value="0">12:00 AM</option>
+                                    <option value="1">1:00 AM</option>
+                                    <option value="2">2:00 AM</option>
+                                    <option value="3">3:00 AM</option>
+                                    <option value="4">4:00 AM</option>
+                                    <option value="5">5:00 AM</option>
+                                    <option value="6">6:00 AM</option>
+                                    <option value="7">7:00 AM</option>
+                                    <option value="8" selected>8:00 AM</option>
+                                    <option value="9">9:00 AM</option>
+                                    <option value="10">10:00 AM</option>
+                                    <option value="11">11:00 AM</option>
+                                    <option value="12">12:00 PM</option>
+                                    <option value="13">1:00 PM</option>
+                                    <option value="14">2:00 PM</option>
+                                    <option value="15">3:00 PM</option>
+                                    <option value="16">4:00 PM</option>
+                                    <option value="17">5:00 PM</option>
+                                    <option value="18">6:00 PM</option>
+                                    <option value="19">7:00 PM</option>
+                                    <option value="20">8:00 PM</option>
+                                    <option value="21">9:00 PM</option>
+                                    <option value="22">10:00 PM</option>
+                                    <option value="23">11:00 PM</option>
+                                </select>
+                            </div>
+                            <div class="time-range-control">
+                                <span>Hasta:</span>
+                                <select id="endHour">
+                                    <option value="1">1:00 AM</option>
+                                    <option value="2">2:00 AM</option>
+                                    <option value="3">3:00 AM</option>
+                                    <option value="4">4:00 AM</option>
+                                    <option value="5">5:00 AM</option>
+                                    <option value="6">6:00 AM</option>
+                                    <option value="7">7:00 AM</option>
+                                    <option value="8">8:00 AM</option>
+                                    <option value="9">9:00 AM</option>
+                                    <option value="10">10:00 AM</option>
+                                    <option value="11">11:00 AM</option>
+                                    <option value="12">12:00 PM</option>
+                                    <option value="13">1:00 PM</option>
+                                    <option value="14">2:00 PM</option>
+                                    <option value="15">3:00 PM</option>
+                                    <option value="16">4:00 PM</option>
+                                    <option value="17">5:00 PM</option>
+                                    <option value="18" selected>6:00 PM</option>
+                                    <option value="19">7:00 PM</option>
+                                    <option value="20">8:00 PM</option>
+                                    <option value="21">9:00 PM</option>
+                                    <option value="22">10:00 PM</option>
+                                    <option value="23">11:00 PM</option>
+                                    <option value="24">12:00 AM</option>
+                                </select>
+                            </div>
+                            </div>
+                            <div class="format-toggle">
+                                <button id="format12" class="active">12h</button>
+                                <button id="format24">24h</button>
+                            </div>
+                        </div>
+
+                    <!-- Week Calendar Container -->
+                    <div id="weekCalendarContainer" class="week-calendar-container">
+                        <div id="weekCalendarHeader" class="week-calendar-header">
+                            <!-- This will be populated by JavaScript -->
+                    </div>
+                        
+                        <!-- Calendar Body with Time Grid -->
+                        <div id="weekCalendarBody" class="week-calendar-body">
+                            <!-- This will be populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Full Calendar View -->
+            <div id="fullCalendarView" class="full-calendar-view">
+                <!-- Calendar Navigation -->
+                <div class="flex items-center justify-between mb-4">
+                    <button id="prevMonth" class="p-2 rounded-full hover:bg-gray-100 transition-colors duration-200">
+                        <i class="fas fa-chevron-left text-gray-600 text-xl"></i>
+                    </button>
+                    <h2 id="currentMonthYear" class="text-2xl font-semibold text-gray-700"></h2>
+                    <button id="nextMonth" class="p-2 rounded-full hover:bg-gray-100 transition-colors duration-200">
+                        <i class="fas fa-chevron-right text-gray-600 text-xl"></i>
+                    </button>
+                </div>
+
+                <!-- Days of the week header -->
+                <div class="grid grid-cols-7 gap-2 text-center text-sm font-medium text-gray-500 mb-2">
+                    <div class="p-2">Dom</div>
+                    <div class="p-2">Lun</div>
+                    <div class="p-2">Mar</div>
+                    <div class="p-2">Mié</div>
+                    <div class="p-2">Jue</div>
+                    <div class="p-2">Vie</div>
+                    <div class="p-2">Sáb</div>
+                </div>
+
+                <!-- Calendar Grid -->
+                <div id="calendarGrid" class="grid grid-cols-7 gap-2">
+                    <!-- Calendar days will be rendered here by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Appointments Details Modal -->
+            <div id="appointmentsModal"
+                 class="modal fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center z-50 hidden">
+                <div class="bg-white rounded-2xl shadow-2xl p-6 w-11/12 md:w-5/6 lg:w-4/5 xl:w-3/4 max-h-[90vh] overflow-y-auto">
+                    <div class="flex justify-between items-center mb-4 border-b border-gray-200 pb-3">
+                        <div class="flex items-center space-x-3">
+                            <div class="bg-indigo-100 p-2 rounded-full w-10 h-10 flex items-center justify-center">
+                                <i class="fas fa-calendar-check text-indigo-600 text-lg"></i>
+                            </div>
+                            <h3 id="modalDate" class="text-xl font-semibold text-gray-800"></h3>
+                        </div>
+                        <button id="closeAppointmentsModal"
+                                class="text-gray-400 hover:text-gray-600 transition-colors duration-200 p-2 hover:bg-gray-100 rounded-full">
+                            <i class="fas fa-times text-xl"></i>
+                        </button>
+                    </div>
+                    <div id="modalAppointmentsList" class="space-y-4 max-h-[70vh] overflow-y-auto">
+                        <!-- Appointments for the selected day will be listed here -->
+                    </div>
+                    <div id="noAppointmentsMessage" class="text-gray-500 text-center py-8 hidden">
+                        <div class="flex flex-col items-center space-y-3">
+                            <div class="bg-gray-100 p-4 rounded-full w-16 h-16 flex items-center justify-center">
+                                <i class="fas fa-calendar-times text-gray-400 text-2xl"></i>
+                            </div>
+                            <p class="text-lg font-medium">No hay citas programadas para este día</p>
+                            <p class="text-gray-400">Selecciona otro día o crea una nueva cita</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- New Appointment Modal -->
+            <div id="newCitaModal"
+                 class="modal fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center z-50 hidden">
+                <div class="bg-white rounded-lg shadow-xl p-6 w-11/12 md:w-2/3 lg:w-1/2 max-h-[90vh] overflow-y-auto">
+                    <div class="flex justify-between items-center mb-4 border-b pb-3">
+                        <h3 class="text-2xl font-bold text-gray-800">Crear Nueva Cita</h3>
+                        <button id="closeNewCitaModal"
+                                class="text-gray-500 hover:text-gray-700 transition-colors duration-200">
+                            <i class="fas fa-times text-2xl"></i>
+                        </button>
+                    </div>
+                    <form id="citaForm" th:action="@{/citas/guardar}" th:object="${newCita}" method="post"
+                          class="space-y-6">
+                        <input type="hidden" name="codigoCita">
+
+                        <div>
+                            <label for="fecha" class="block text-sm font-medium text-gray-700 mb-1">Fecha de la
+                                Cita</label>
+                            <input name="fecha" type="datetime-local" id="fecha" th:field="*{fecha}" required
+                                   class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary focus:border-primary sm:text-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Técnico</label>
+                            <select name="tecnico.codigoUsuario"
+                                    class="w-full border border-gray-300 rounded-md px-3 py-2"
+                                    required>
+                                <option th:each="tec : ${tecnicos}"
+                                        th:value="${tec.codigoUsuario}"
+                                        th:text="${tec.nombre}">Nombre Técnico
+                                </option>
+                            </select>
+                        </div>
+
+                        <div id="estadoField" style="display: none;">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Estado</label>
+                            <select name="estado" id="estadoSelect"
+                                    class="w-full border border-gray-300 rounded-md px-3 py-2">
+                                <option value="Pendiente">Pendiente</option>
+                                <option value="Aceptada">Aceptada</option>
+                                <option value="Cancelada">Cancelada</option>
+                            </select>
+                        </div>
+
+                        <div class="flex justify-end space-x-3 pt-4 border-t">
+                            <button type="button" id="cancelNewCita"
+                                    class="px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 transition-colors duration-200">
+                                Cancelar
+                            </button>
+                            <button type="submit"
+                                    class="px-4 py-2 bg-success text-white rounded-md hover:bg-green-700 transition-colors duration-200">
+                                <i class="fas fa-save mr-2"></i>Guardar Cita
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.inputmask/5.0.9/jquery.inputmask.min.js"></script>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    // Get citas data from controller
+    const allCitas = /*[[${citas}]]*/ [];
+    const usuario = /*[[${#authentication.principal}]]*/ {};
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const usuario = /*[[${#authentication.principal}]]*/ {};
+        // Comentado: permitir crear citas para todos los roles
+        // if (usuario.rol && usuario.rol.toLowerCase() === 'tecnico') {
+        //     const newCitaBtn = document.getElementById('openNewCitaModalBtn');
+        //     if (newCitaBtn) {
+        //         newCitaBtn.style.display = 'none';
+        //     }
+        // }
+    });
+
+    // Map citas by date for easy lookup
+    //por que se usa un map? porque es una estructura de datos que permite almacenar pares de valores (clave, valor) y acceder a ellos de manera eficiente. En este caso, las claves son las fechas de las citas y los valores son los objetos de las citas.
+    // cuales son los objetos de las citas? son los objetos de las citas que se encuentran en el array allCitas
+    // dame ejemplode un objeto de una cita
+    // {
+    //     "codigoCita": 1,
+    //     "fecha": "2025-07-30T08:00:00",
+    //     "estado": "Pendiente",
+    //     "tecnico": {
+    //         "codigoUsuario": 1,
+    const citasByDate = new Map();
+    allCitas.forEach(cita => {
+        const date = new Date(cita.fecha);
+        const isoDateString = date.toISOString().split('T')[0];
+
+        if (!citasByDate.has(isoDateString)) {
+            citasByDate.set(isoDateString, []);
+        }
+        citasByDate.get(isoDateString).push(cita);
+    });
+
+    // Calendar state
+    let currentWeekStart = getWeekStart(new Date());
+    let currentMonth = new Date().getMonth();
+    let currentYear = new Date().getFullYear();
+    let isWeeklyView = true;
+    let is24HourFormat = false;
+    let startHour = 8; // 8 AM
+    let endHour = 18; // 6 PM
+
+    // DOM elements
+    const weeklyView = document.getElementById('weeklyView');
+    const fullCalendarView = document.getElementById('fullCalendarView');
+    const toggleViewBtn = document.getElementById('toggleViewBtn');
+    const toggleViewText = document.getElementById('toggleViewText');
+    const currentWeekRange = document.getElementById('currentWeekRange');
+    const weekCalendarHeader = document.getElementById('weekCalendarHeader');
+    const weekCalendarBody = document.getElementById('weekCalendarBody');
+    const startHourSelect = document.getElementById('startHour');
+    const endHourSelect = document.getElementById('endHour');
+    const format12Btn = document.getElementById('format12');
+    const format24Btn = document.getElementById('format24');
+
+    // Month names
+    const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+
+    const dayNames = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+    const dayFullNames = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+
+    function getWeekStart(date) {
+        const d = new Date(date);
+        const day = d.getDay();
+        const diff = d.getDate() - day;
+        return new Date(d.setDate(diff));
+    }
+
+    function formatDate(date) {
+        return date.toISOString().split('T')[0];
+    }
+
+    function formatHour(hour, is24Hour = false) {
+        if (is24Hour) {
+            return `${hour.toString().padStart(2, '0')}:00`;
+        } else {
+            if (hour === 0) return '12:00 AM';
+            if (hour === 12) return '12:00 PM';
+            if (hour < 12) return `${hour}:00 AM`;
+            return `${hour - 12}:00 PM`;
+        }
+    }
+
+    function updateTimeRangeOptions() {
+        const startSelect = document.getElementById('startHour');
+        const endSelect = document.getElementById('endHour');
+
+        // Clear current options
+        startSelect.innerHTML = '';
+        endSelect.innerHTML = '';
+
+        // Populate options based on format
+        for (let i = 0; i < 24; i++) {
+            const startOption = document.createElement('option');
+            startOption.value = i;
+            startOption.textContent = formatHour(i, is24HourFormat);
+            if (i === startHour) startOption.selected = true;
+            startSelect.appendChild(startOption);
+
+            const endOption = document.createElement('option');
+            endOption.value = i === 23 ? 24 : i + 1;
+            endOption.textContent = i === 23 ? formatHour(0, is24HourFormat) : formatHour(i + 1, is24HourFormat);
+            if ((i === 23 ? 24 : i + 1) === endHour) endOption.selected = true;
+            endSelect.appendChild(endOption);
+        }
+    }
+
+    function renderWeeklyView() {
+        // Update week range display
+        const weekEnd = new Date(currentWeekStart);
+        weekEnd.setDate(weekEnd.getDate() + 6);
+        currentWeekRange.textContent = `${currentWeekStart.getDate()} ${monthNames[currentWeekStart.getMonth()]} - ${weekEnd.getDate()} ${monthNames[weekEnd.getMonth()]} ${weekEnd.getFullYear()}`;
+
+        renderWeekCalendarGrid();
+    }
+
+    function renderWeekCalendarGrid() {
+        // Clear both header and body
+        weekCalendarHeader.innerHTML = '';
+        weekCalendarBody.innerHTML = '';
+
+        const today = formatDate(new Date());
+
+        // Create time spacer to align with hour labels
+        const timeSpacer = document.createElement('div');
+        timeSpacer.className = 'time-spacer';
+        weekCalendarHeader.appendChild(timeSpacer);
+
+        // Create day headers
+        for (let i = 0; i < 7; i++) {
+            const date = new Date(currentWeekStart);
+            date.setDate(date.getDate() + i);
+            const dateString = formatDate(date);
+
+            const dayHeader = document.createElement('div');
+            dayHeader.className = 'day-header';
+            dayHeader.setAttribute('data-date', dateString);
+
+            if (dateString === today) {
+                dayHeader.classList.add('today');
+            }
+
+            // Check for citas on this day
+            const citasOnDay = citasByDate.get(dateString) || [];
+
+            dayHeader.innerHTML = `
+                <div class="day-name">${dayNames[date.getDay()]}</div>
+                <div class="day-number">${date.getDate()}</div>
+                ${citasOnDay.length > 0 ? '<div class="citas-indicator"></div>' : ''}
+            `;
+
+            weekCalendarHeader.appendChild(dayHeader);
+        }
+
+        // Create hour rows
+        for (let hour = startHour; hour < endHour; hour++) {
+            const hourRow = document.createElement('div');
+            hourRow.className = 'hour-row';
+            hourRow.setAttribute('data-hour', hour);
+
+            // Hour label
+            const hourLabel = document.createElement('div');
+            hourLabel.className = 'hour-label';
+            hourLabel.textContent = formatHour(hour, is24HourFormat);
+            hourRow.appendChild(hourLabel);
+
+            // Track max citas in this hour for row expansion
+            let maxCitasInHour = 0;
+
+            // Day cells for this hour
+            for (let i = 0; i < 7; i++) {
+                const date = new Date(currentWeekStart);
+                date.setDate(date.getDate() + i);
+                const dateString = formatDate(date);
+
+                const dayCell = document.createElement('div');
+                dayCell.className = 'day-cell';
+                dayCell.setAttribute('data-date', dateString);
+                dayCell.setAttribute('data-hour', hour);
+
+                // Get citas for this specific day and hour
+                const citasOnDay = citasByDate.get(dateString) || [];
+            const citasThisHour = citasOnDay.filter(cita => {
+                const citaDate = new Date(cita.fecha);
+                return citaDate.getHours() === hour;
+            });
+
+                // Track max citas for row expansion
+                if (citasThisHour.length > maxCitasInHour) {
+                    maxCitasInHour = citasThisHour.length;
+                }
+
+            // Add cita blocks
+            citasThisHour.forEach(cita => {
+                const citaBlock = document.createElement('div');
+                citaBlock.className = `cita-block estado-${cita.estado.toLowerCase().replace(' ', '-')}`;
+
+                const citaTime = new Date(cita.fecha);
+                const minutes = citaTime.getMinutes();
+                    const timeStr = minutes.toString().padStart(2, '0');
+
+                    // Get estado color
+                    let estadoClass = 'bg-gray-100 text-gray-800';
+                    switch (cita.estado.toLowerCase()) {
+                        case 'completada':
+                            estadoClass = 'bg-green-100 text-green-800';
+                            break;
+                        case 'cancelada':
+                            estadoClass = 'bg-red-100 text-red-800';
+                            break;
+                        case 'pendiente':
+                            estadoClass = 'bg-yellow-100 text-yellow-800';
+                            break;
+                        case 'en-progreso':
+                            estadoClass = 'bg-blue-100 text-blue-800';
+                            break;
+                    }
+
+                // Get location info
+                const location = cita.solicitud && cita.solicitud.cliente && cita.solicitud.cliente.miCentroMedico
+                    ? cita.solicitud.cliente.miCentroMedico.nombre
+                        : 'N/A';
+
+                citaBlock.innerHTML = `
+                    <div class="cita-header">
+                        <div class="cita-id">#${cita.codigoCita}</div>
+                            <div class="cita-time">:${timeStr}</div>
+                    </div>
+                    <div class="cita-info">
+                            <div>
+                                <strong>Téc:</strong> 
+                                <span class="value">${cita.tecnico ? cita.tecnico.nombre : 'N/A'}</span>
+                    </div>
+                            <div>
+                                <strong>Cli:</strong> 
+                                <span class="value">${cita.solicitud && cita.solicitud.cliente ? cita.solicitud.cliente.nombre : 'N/A'}</span>
+                            </div>
+                            <div>
+                                <strong>Sol:</strong> 
+                                <span class="value">#${cita.solicitud ? cita.solicitud.codigoSolicitud : 'N/A'}</span>
+                            </div>
+                        </div>
+                        <div class="cita-estado ${estadoClass}">
+                            ${cita.estado}
+                    </div>
+                `;
+
+                citaBlock.addEventListener('click', () => showCitaDetails(cita));
+                    dayCell.appendChild(citaBlock);
+                });
+
+                // Apply expansion classes to individual cells
+                if (citasThisHour.length >= 4) {
+                    dayCell.classList.add('very-many-citas');
+                } else if (citasThisHour.length === 3) {
+                    dayCell.classList.add('many-citas');
+                } else if (citasThisHour.length === 2) {
+                    dayCell.classList.add('multiple-citas');
+                }
+
+                hourRow.appendChild(dayCell);
+            }
+
+            // Expand the entire row if needed
+            if (maxCitasInHour > 1) {
+                hourRow.classList.add('expanded');
+            }
+
+            weekCalendarBody.appendChild(hourRow);
+        }
+    }
+
+    function showCitaDetails(cita) {
+        // Show cita details modal
+        const citaDate = new Date(cita.fecha);
+        const dateString = citaDate.toLocaleDateString('es-ES', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
+
+        document.getElementById('modalDate').textContent = dateString;
+        document.getElementById('modalAppointmentsList').innerHTML = '';
+        document.getElementById('noAppointmentsMessage').classList.add('hidden');
+
+        const citaDiv = document.createElement('div');
+        citaDiv.classList.add('bg-gradient-to-r', 'from-white', 'to-gray-50', 'p-6', 'rounded-2xl', 'shadow-lg', 'border', 'border-gray-200', 'transition-all', 'duration-300');
+
+        const time = citaDate.toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'});
+        const location = cita.solicitud && cita.solicitud.cliente && cita.solicitud.cliente.miCentroMedico
+            ? cita.solicitud.cliente.miCentroMedico.nombre
+            : 'Ubicación no especificada';
+
+        // Determinar el color del estado
+        let estadoColor = 'bg-gray-100 text-gray-800';
+        let estadoIcon = 'fas fa-clock';
+
+        switch (cita.estado.toLowerCase()) {
+            case 'completada':
+                estadoColor = 'bg-green-100 text-green-800';
+                estadoIcon = 'fas fa-check-circle';
+                break;
+            case 'cancelada':
+                estadoColor = 'bg-red-100 text-red-800';
+                estadoIcon = 'fas fa-times-circle';
+                break;
+            case 'pendiente':
+                estadoColor = 'bg-yellow-100 text-yellow-800';
+                estadoIcon = 'fas fa-clock';
+                break;
+            case 'en-progreso':
+                estadoColor = 'bg-blue-100 text-blue-800';
+                estadoIcon = 'fas fa-play-circle';
+                break;
+        }
+        citaDiv.innerHTML = `
+            <div class="flex items-start justify-between mb-4">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-indigo-100 p-3 rounded-full w-12 h-12 flex items-center justify-center">
+                        <i class="fas fa-user-md text-indigo-600 text-lg"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-lg font-bold text-gray-800">Cita #${cita.codigoCita}</h4>
+                        <div class="flex items-center space-x-2 mt-1">
+                            <i class="fas fa-clock text-indigo-500 text-sm"></i>
+                            <span class="text-base font-semibold text-indigo-600">${time}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2 ${estadoColor} px-3 py-1.5 rounded-full">
+                    <i class="${estadoIcon} text-sm"></i>
+                    <span class="font-medium text-sm">${cita.estado}</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div class="space-y-3">
+                    <div class="flex items-center space-x-3 p-5 bg-blue-50 rounded-lg">
+                        <div class="bg-blue-100 p-2 rounded-full w-8 h-8 flex items-center justify-center">
+                            <i class="fas fa-user-cog text-blue-600 text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-medium text-blue-800">Técnico</p>
+                            <p class="text-sm font-semibold text-blue-900">${cita.tecnico ? cita.tecnico.nombre : 'N/A'}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center space-x-3 p-3 bg-green-50 rounded-lg">
+                        <div class="bg-green-100 p-2 rounded-full w-8 h-8 flex items-center justify-center">
+                            <i class="fas fa-user text-green-600 text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-medium text-green-800">Cliente</p>
+                            <p class="text-sm font-semibold text-green-900">${cita.solicitud && cita.solicitud.cliente ? cita.solicitud.cliente.nombre : 'N/A'}</p>
+                            <p class="text-sm  text-sm font-semibold text-green-900">${cita.solicitud && cita.solicitud.cliente ? cita.solicitud.cliente.telefono : 'N/A'}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <div class="flex items-center space-x-3 p-5 bg-indigo-50 rounded-lg">
+                        <div class="bg-indigo-100 p-2 rounded-full w-8 h-8 flex items-center justify-center">
+                            <i class="fas fa-file-alt text-indigo-500 text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-medium text-indigo-500">Solicitud</p>
+                            <p class="text-sm font-semibold text-indigo-700">${cita.solicitud ? '#' + cita.solicitud.codigoSolicitud : 'N/A'}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center space-x-3 p-5 bg-orange-50 rounded-lg">
+                        <div class="bg-orange-100 p-2 rounded-full w-8 h-8 flex items-center justify-center">
+                            <i class="fas fa-map-marker-alt text-orange-600 text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-medium text-orange-800">Ubicación</p>
+                            <p class="text-sm font-semibold text-orange-900">${location}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            `;
+
+        if (usuario.rol && usuario.rol.toLowerCase() === 'tecnico') {
+            citaDiv.innerHTML += `
+            <div class="flex items-center justify-end space-x-3 pt-3 border-t border-gray-200">
+                <a href="https://www.google.com/maps/search/?api=1&query=${cita.solicitud.cliente.miCentroMedico.coordenadas}"
+                           target="_blank"
+                           title="Ver ubicación en el mapa"
+                           class="inline-flex items-center justify-center w-10 h-10 bg-blue-100 text-blue-600 rounded-lg hover:bg-blue-200 transition-colors">
+                            <i class="fas fa-map-marker-alt"></i>
+                </a>
+                <button class="flex items-center space-x-2 bg-indigo-500 hover:bg-indigo-600 text-white py-2 px-4 rounded-lg font-medium transition-all duration-200 shadow-md"
+                        aria-label="Ver Solicitud"
+                        onclick="location.href='/solicitud/visualizar/${cita.solicitud.codigoSolicitud}'">
+                    <i class="fas fa-file-alt"></i>
+                    <span>Ver Solicitud</span>
+                </button>
+            </div>
+        `;
+        } else {
+            citaDiv.innerHTML += `
+            <div class="flex items-center justify-end space-x-3 pt-3 border-t border-gray-200">
+                <button class="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg font-medium transition-all duration-200 shadow-md edit-cita-btn"
+                              data-id="${cita.codigoCita}"
+                              data-fecha="${cita.fecha}"
+                              data-tecnico-id="${cita.tecnico ? cita.tecnico.codigoUsuario : ''}"
+                              data-solicitud-id="${cita.solicitud ? cita.solicitud.codigoSolicitud : ''}"
+                              data-estado="${cita.estado}">
+                    <i class="fas fa-edit text-sm"></i>
+                    <span>Editar</span>
+                </button>
+                <button class="flex items-center space-x-2 bg-red-600 hover:bg-red-700 text-white py-2 px-4 rounded-lg font-medium transition-all duration-200 shadow-md"
+                          aria-label="Eliminar Cita"
+                          data-id="${cita.codigoCita}">
+                    <i class="fas fa-trash text-sm"></i>
+                    <span>Eliminar</span>
+                </button>
+            </div>
+        `;
+
+        }
+
+
+        document.getElementById('modalAppointmentsList').appendChild(citaDiv);
+        document.getElementById('appointmentsModal').classList.remove('hidden');
+    }
+
+    function renderFullCalendar() {
+        const calendarGrid = document.getElementById('calendarGrid');
+        const currentMonthYearHeader = document.getElementById('currentMonthYear');
+
+        calendarGrid.innerHTML = '';
+        currentMonthYearHeader.textContent = `${monthNames[currentMonth]} ${currentYear}`;
+
+        const firstDayOfMonth = new Date(currentYear, currentMonth, 1);
+        const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+        const startDayIndex = firstDayOfMonth.getDay();
+
+        const todayString = new Date().toISOString().split('T')[0];
+
+        // Add empty cells for days before the 1st
+        for (let i = 0; i < startDayIndex; i++) {
+            const emptyDayDiv = document.createElement('div');
+            emptyDayDiv.classList.add('calendar-day-grid-item', 'bg-gray-50', 'border-none', 'shadow-none', 'pointer-events-none', 'opacity-50');
+            calendarGrid.appendChild(emptyDayDiv);
+        }
+
+        // Populate calendar with days
+        for (let day = 1; day <= daysInMonth; day++) {
+            const date = new Date(currentYear, currentMonth, day);
+            const dateString = date.toISOString().split('T')[0];
+
+            const dayDiv = document.createElement('div');
+            dayDiv.classList.add('calendar-day-grid-item');
+            dayDiv.setAttribute('data-date', dateString);
+
+            if (dateString === todayString) {
+                dayDiv.classList.add('today');
+            }
+
+            const dayNumberSpan = document.createElement('span');
+            dayNumberSpan.classList.add('day-number');
+            dayNumberSpan.textContent = day;
+            dayDiv.appendChild(dayNumberSpan);
+
+            const citasOnThisDay = citasByDate.get(dateString) || [];
+            if (citasOnThisDay.length > 0) {
+                const badge = document.createElement('span');
+                badge.classList.add('absolute', 'top-2', 'right-2', 'bg-success', 'text-white', 'text-xs', 'font-bold', 'px-2', 'py-0.5', 'rounded-full', 'min-w-[20px]', 'text-center');
+                badge.textContent = citasOnThisDay.length;
+                dayDiv.appendChild(badge);
+
+                const indicator = document.createElement('div');
+                indicator.classList.add('calendar-event-indicator');
+                dayDiv.appendChild(indicator);
+            }
+
+            dayDiv.addEventListener('click', () => showAppointmentsForDay(dateString));
+            calendarGrid.appendChild(dayDiv);
+        }
+    }
+
+    function showAppointmentsForDay(dateString) {
+        const citas = citasByDate.get(dateString) || [];
+        document.getElementById('modalDate').textContent = new Date(dateString).toLocaleDateString('es-ES', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
+        document.getElementById('modalAppointmentsList').innerHTML = '';
+
+        if (citas.length > 0) {
+            document.getElementById('noAppointmentsMessage').classList.add('hidden');
+            citas.forEach(cita => {
+                const citaDiv = document.createElement('div');
+                citaDiv.classList.add('bg-gradient-to-r', 'from-white', 'to-gray-50', 'p-4', 'rounded-xl', 'shadow-md', 'border', 'border-gray-200', 'transition-all', 'duration-300');
+
+                const citaDate = new Date(cita.fecha);
+                const time = citaDate.toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'});
+                const location = cita.solicitud && cita.solicitud.cliente && cita.solicitud.cliente.miCentroMedico
+                    ? cita.solicitud.cliente.miCentroMedico.nombre
+                    : 'Ubicación no especificada';
+
+                // Determinar el color del estado
+                let estadoColor = 'bg-gray-100 text-gray-800';
+                let estadoIcon = 'fas fa-clock';
+
+                switch (cita.estado.toLowerCase()) {
+                    case 'completada':
+                        estadoColor = 'bg-green-100 text-green-800';
+                        estadoIcon = 'fas fa-check-circle';
+                        break;
+                    case 'cancelada':
+                        estadoColor = 'bg-red-100 text-red-800';
+                        estadoIcon = 'fas fa-times-circle';
+                        break;
+                    case 'pendiente':
+                        estadoColor = 'bg-yellow-100 text-yellow-800';
+                        estadoIcon = 'fas fa-clock';
+                        break;
+                    case 'en-progreso':
+                        estadoColor = 'bg-blue-100 text-blue-800';
+                        estadoIcon = 'fas fa-play-circle';
+                        break;
+                }
+
+                citaDiv.innerHTML = `
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="flex items-center space-x-3">
+                            <div class="bg-indigo-100 p-3 rounded-full w-12 h-12 flex items-center justify-center">
+                                <i class="fas fa-user-md text-indigo-600 text-lg"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-lg font-bold text-gray-800">Cita #${cita.codigoCita}</h4>
+                                <div class="flex items-center space-x-2 mt-1">
+                                    <i class="fas fa-clock text-indigo-500 text-sm"></i>
+                                    <span class="text-base font-semibold text-indigo-600">${time}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2 ${estadoColor} px-3 py-1.5 rounded-full">
+                            <i class="${estadoIcon} text-sm"></i>
+                            <span class="font-medium text-sm">${cita.estado}</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div class="space-y-3">
+                            <div class="flex items-center space-x-3 p-5 bg-blue-50 rounded-lg">
+                                <div class="bg-blue-100 p-2 rounded-full w-8 h-8 flex items-center justify-center">
+                                    <i class="fas fa-user-cog text-blue-600 text-sm"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-medium text-blue-800">Técnico</p>
+                                    <p class="text-sm font-semibold text-blue-900">${cita.tecnico ? cita.tecnico.nombre : 'N/A'}</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center space-x-3 p-3 bg-green-50 rounded-lg">
+                                <div class="bg-green-100 p-2 rounded-full w-8 h-8 flex items-center justify-center">
+                                    <i class="fas fa-user text-green-600 text-sm"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-medium text-green-800">Cliente</p>
+                                    <p class="text-sm font-semibold text-green-900">${cita.solicitud && cita.solicitud.cliente ? cita.solicitud.cliente.nombre : 'N/A'}</p>
+                                    <p class="text-sm  text-sm font-semibold text-green-900">${cita.solicitud && cita.solicitud.cliente ? cita.solicitud.cliente.telefono : 'N/A'}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div class="flex items-center space-x-3 p-5 bg-indigo-50 rounded-lg">
+                                <div class="bg-indigo-100 p-2 rounded-full w-8 h-8 flex items-center justify-center">
+                                    <i class="fas fa-file-alt text-indigo-500 text-sm"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-medium text-indigo-500">Solicitud</p>
+                                    <p class="text-sm font-semibold text-indigo-700">${cita.solicitud ? '#' + cita.solicitud.codigoSolicitud : 'N/A'}</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center space-x-3 p-5 bg-orange-50 rounded-lg">
+                                <div class="bg-orange-100 p-2 rounded-full w-8 h-8 flex items-center justify-center">
+                                    <i class="fas fa-map-marker-alt text-orange-600 text-sm"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-medium text-orange-800">Ubicación</p>
+                                    <p class="text-sm font-semibold text-orange-900">${location}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                `;
+                if (usuario.rol && usuario.rol.toLowerCase() === 'tecnico') {
+                    citaDiv.innerHTML += `
+                    <div class="flex items-center justify-end space-x-3 pt-3 border-t border-gray-200">
+                        <a href="https://www.google.com/maps/search/?api=1&query=${cita.solicitud.cliente.miCentroMedico.coordenadas}"
+                                   target="_blank"
+                                   title="Ver ubicación en el mapa"
+                                   class="inline-flex items-center justify-center w-10 h-10 bg-blue-100 text-blue-600 rounded-lg hover:bg-blue-200 transition-colors">
+                                    <i class="fas fa-map-marker-alt"></i>
+                        </a>
+                        <button class="flex items-center space-x-2 bg-indigo-500 hover:bg-indigo-600 text-white py-2 px-4 rounded-lg font-medium transition-all duration-200 shadow-md"
+                                aria-label="Ver Solicitud"
+                                onclick="location.href='/solicitud/visualizar/${cita.solicitud.codigoSolicitud}'">
+                            <i class="fas fa-file-alt"></i>
+                            <span>Ver Solicitud</span>
+                        </button>
+                    </div>
+`
+                } else {
+                    citaDiv.innerHTML += `
+                    <div class="flex items-center justify-end space-x-3 pt-3 border-t border-gray-200">
+                        <button class="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg font-medium transition-all duration-200 shadow-md edit-cita-btn"
+                                          data-id="${cita.codigoCita}"
+                                          data-fecha="${cita.fecha}"
+                                          data-tecnico-id="${cita.tecnico ? cita.tecnico.codigoUsuario : ''}"
+                                          data-solicitud-id="${cita.solicitud ? cita.solicitud.codigoSolicitud : ''}"
+                                          data-estado="${cita.estado}">
+                            <i class="fas fa-edit text-sm"></i>
+                            <span>Editar</span>
+                        </button>
+                        <button class="flex items-center space-x-2 bg-red-600 hover:bg-red-700 text-white py-2 px-4 rounded-lg font-medium transition-all duration-200 shadow-md "
+                                      aria-label="Eliminar Cita"
+                                      data-id="${cita.codigoCita}">
+                            <i class="fas fa-trash text-sm"></i>
+                            <span>Eliminar</span>
+                        </button>
+                    </div>`
+                }
+                document.getElementById('modalAppointmentsList').appendChild(citaDiv);
+            });
+        } else {
+            document.getElementById('noAppointmentsMessage').classList.remove('hidden');
+        }
+
+        document.getElementById('appointmentsModal').classList.remove('hidden');
+    }
+
+    function toggleView() {
+        isWeeklyView = !isWeeklyView;
+
+        if (isWeeklyView) {
+            weeklyView.style.display = 'flex';
+            fullCalendarView.classList.remove('active');
+            toggleViewText.textContent = 'Vista Completa';
+            renderWeeklyView();
+        } else {
+            weeklyView.style.display = 'none';
+            fullCalendarView.classList.add('active');
+            toggleViewText.textContent = 'Vista Semanal';
+            renderFullCalendar();
+        }
+    }
+
+    function toggleTimeFormat() {
+        is24HourFormat = !is24HourFormat;
+
+        if (is24HourFormat) {
+            format24Btn.classList.add('active');
+            format12Btn.classList.remove('active');
+        } else {
+            format12Btn.classList.add('active');
+            format24Btn.classList.remove('active');
+        }
+
+        updateTimeRangeOptions();
+        if (isWeeklyView) {
+            renderWeekCalendarGrid();
+        }
+    }
+
+    // Event Listeners
+    toggleViewBtn.addEventListener('click', toggleView);
+
+    format12Btn.addEventListener('click', () => {
+        if (is24HourFormat) toggleTimeFormat();
+    });
+
+    format24Btn.addEventListener('click', () => {
+        if (!is24HourFormat) toggleTimeFormat();
+    });
+
+    startHourSelect.addEventListener('change', (e) => {
+        startHour = parseInt(e.target.value);
+        if (startHour >= endHour) {
+            endHour = startHour + 1;
+            updateTimeRangeOptions();
+        }
+        renderWeekCalendarGrid();
+    });
+
+    endHourSelect.addEventListener('change', (e) => {
+        endHour = parseInt(e.target.value);
+        if (endHour <= startHour) {
+            startHour = endHour - 1;
+            if (startHour < 0) startHour = 0;
+            updateTimeRangeOptions();
+        }
+        renderWeekCalendarGrid();
+    });
+
+    document.getElementById('prevWeek').addEventListener('click', () => {
+        currentWeekStart.setDate(currentWeekStart.getDate() - 7);
+        renderWeeklyView();
+    });
+
+    document.getElementById('nextWeek').addEventListener('click', () => {
+        currentWeekStart.setDate(currentWeekStart.getDate() + 7);
+        renderWeeklyView();
+    });
+
+    document.getElementById('prevMonth').addEventListener('click', () => {
+        currentMonth--;
+        if (currentMonth < 0) {
+            currentMonth = 11;
+            currentYear--;
+        }
+        renderFullCalendar();
+    });
+
+    document.getElementById('nextMonth').addEventListener('click', () => {
+        currentMonth++;
+        if (currentMonth > 11) {
+            currentMonth = 0;
+            currentYear++;
+        }
+        renderFullCalendar();
+    });
+
+    // Modal event listeners
+    document.getElementById('closeAppointmentsModal').addEventListener('click', () => {
+        document.getElementById('appointmentsModal').classList.add('hidden');
+    });
+
+
+
+    function openNewCitaModal() {
+        // Show the modal
+        document.getElementById('newCitaModal').classList.remove('hidden');
+
+        // Set current date and time
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = (today.getMonth() + 1).toString().padStart(2, '0');
+        const day = today.getDate().toString().padStart(2, '0');
+        const hours = today.getHours().toString().padStart(2, '0');
+        const minutes = today.getMinutes().toString().padStart(2, '0');
+        document.getElementById('fecha').value = `${year}-${month}-${day}T${hours}:${minutes}`;
+
+        // Reset form for new cita (if jQuery and form exist)
+        if (typeof $ !== 'undefined') {
+            const $form = $('#citaForm');
+            if ($form.length) {
+                // Reset action and button
+                $form.attr('action', '/citas/guardar');
+                $form.find('button[type="submit"]').html('<i class="fas fa-save mr-2"></i>Guardar Cita');
+
+                // Clear fields
+                $form.find('input[name="codigoCita"]').val('');
+
+                // Change modal title
+                $form.closest('.bg-white').find('h3').text('Crear Nueva Cita');
+            }
+        }
+
+        // Hide status field (if it exists)
+        const estadoField = document.getElementById('estadoField');
+        if (estadoField) {
+            estadoField.style.display = 'none';
+        }
+    }
+    document.getElementById('closeNewCitaModal').addEventListener('click', () => {
+        document.getElementById('newCitaModal').classList.add('hidden');
+    });
+
+    document.getElementById('cancelNewCita').addEventListener('click', () => {
+        document.getElementById('newCitaModal').classList.add('hidden');
+    });
+
+    // Edit cita handler
+    $(document).on('click', '.edit-cita-btn', function () {
+        const $btn = $(this);
+        const $form = $('#citaForm');
+
+        // Cambiar acción del formulario para actualizar
+        $form.attr('action', '/citas/actualizar');
+        $form.find('button[type="submit"]').html('<i class="fas fa-save mr-2"></i>Actualizar Cita');
+
+        // Rellenar campos del formulario
+        $form.find('input[name="codigoCita"]').val($btn.data('id'));
+        $form.find('input[name="fecha"]').val($btn.data('fecha'));
+        $form.find('select[name="tecnico.codigoUsuario"]').val($btn.data('tecnico-id'));
+        $form.find('select[name="solicitud.codigoSolicitud"]').val($btn.data('solicitud-id'));
+
+        // Mostrar y establecer el campo de estado
+        document.getElementById('estadoField').style.display = 'block';
+        if ($btn.data('estado')) {
+            $form.find('select[name="estado"]').val($btn.data('estado'));
+        }
+
+        // Cambiar título del modal
+        $form.closest('.bg-white').find('h3').text('Editar Cita');
+
+        document.getElementById('appointmentsModal').classList.add('hidden');
+        document.getElementById('newCitaModal').classList.remove('hidden');
+    });
+
+    // Delete cita handler
+    $(document).on('click', 'button[aria-label="Eliminar Cita"]', function () {
+        const citaId = $(this).data('id');
+        if (confirm('¿Estás seguro de que deseas eliminar esta cita? Esta acción no se puede deshacer.')) {
+            // Crear formulario para eliminar
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = `/citas/eliminar/${citaId}`;
+            document.body.appendChild(form);
+            form.submit();
+        }
+    });
+
+    // Initialize
+    updateTimeRangeOptions();
+
+    renderWeeklyView();
+    /*]]>*/
+</script>
+</body>
+</html>

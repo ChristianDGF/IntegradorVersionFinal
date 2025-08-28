@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="fragments/navigation :: commonHead('Gestión de Equipos Médicos')"></head>
+<body class="bg-gray-50 font-sans">
+<div class="flex h-screen">
+    <!-- Sidebar Navigation Component -->
+    <div th:replace="fragments/navigation :: sidebar('centros-medicos')"></div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <!-- Header -->
+        <div class="bg-white border-b border-gray-200 px-4 lg:px-6 py-6" style="height: 6.5rem;">
+            <div class="flex items-center h-full">
+                <div>
+                    <h2 class="text-xl lg:text-2xl font-bold text-gray-800">Gestión de Equipos Médicos</h2>
+                    <p class="text-gray-600 mt-1 text-sm lg:text-base">Administra los equipos médicos del sistema</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Content Area -->
+        <div class="p-6 overflow-auto flex-1">
+            <!-- Controls Toolbar -->
+            <div class="bg-white rounded-lg border border-gray-200 p-4 mb-6">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
+                    <!-- Left side - Search -->
+                    <div class="flex items-center">
+                        <!-- Search Bar -->
+                        <div class="relative">
+                            <input id="equipoSearch" type="text" placeholder="Buscar equipos por código, modelo o tipo..."
+                                   class="pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent w-full sm:w-96 text-sm"
+                                   th:value="${search}">
+                            <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        </div>
+                    </div>
+
+                    <!-- Right side - Actions -->
+                    <div class="flex items-center space-x-3">
+                        <!-- Filter Button (opens modal) -->
+                        <div>
+                            <button id="filterDropdown"
+                                    class="flex items-center space-x-2 px-4 py-2.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-sm">
+                                <i class="fas fa-filter text-gray-500"></i>
+                                <span class="text-gray-700">Filtros</span>
+                            </button>
+                        </div>
+
+                        <button onclick="openModalCreate()"
+                                class="bg-primary hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg flex items-center space-x-2 transition-colors text-sm font-medium">
+                            <i class="fas fa-plus"></i>
+                            <span>Nuevo Equipo</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Total Equipos</p>
+                            <p class="text-2xl font-bold text-gray-900" th:text="${#lists.size(equiposMedicos)}">0</p>
+                        </div>
+                        <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-stethoscope text-blue-600 text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Monitores</p>
+                            <p class="text-2xl font-bold text-green-600"
+                               th:text="${#lists.size(equiposMedicos.?[tipo == 'Monitor'])}">0</p>
+                        </div>
+                        <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-desktop text-green-600 text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Ultrasonidos</p>
+                            <p class="text-2xl font-bold text-purple-600"
+                               th:text="${#lists.size(equiposMedicos.?[tipo == 'Ultrasonido'])}">0</p>
+                        </div>
+                        <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-wave-square text-purple-600 text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Rayos X</p>
+                            <p class="text-2xl font-bold text-orange-600"
+                               th:text="${#lists.size(equiposMedicos.?[tipo == 'Rayos X'])}">0</p>
+                        </div>
+                        <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-x-ray text-orange-600 text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div id="equiposTableContainer" th:fragment="equiposTable" class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                <span id="equiposMeta" class="hidden" th:attr="data-total=${page != null ? page.totalElements : 0}"></span>
+                <div class="p-6 border-b border-gray-100">
+                    <h3 class="text-lg font-semibold text-gray-800">Lista de Equipos Médicos</h3>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Equipo
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Tipo
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Serie / Modelo
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Año Fabricación
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Información
+                            </th>
+                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Acciones
+                            </th>
+                        </tr>
+                        </thead>
+                        <tbody id="equiposTableBody" class="bg-white divide-y divide-gray-200">
+                        <tr th:each="equipo : ${equiposMedicos}" class="hover:bg-gray-50 transition-colors">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <div class="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-semibold text-sm"
+                                         th:text="${#strings.substring(equipo.serviceCode, 0, 3).toUpperCase()}">EQP
+                                    </div>
+                                    <div class="ml-4">
+                                        <div class="text-sm font-medium text-gray-900" th:text="${equipo.serviceCode}">
+                                            EQP001
+                                        </div>
+                                        <div class="text-sm text-gray-500">Service Code</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span th:if="${equipo.tipo.nombre == 'Monitor'}"
+                                      class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                    <i class="fas fa-desktop mr-1"></i>
+                                    Monitor
+                                </span>
+                                <span th:if="${equipo.tipo.nombre == 'Ultrasonido'}"
+                                      class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+                                    <i class="fas fa-wave-square mr-1"></i>
+                                    Ultrasonido
+                                </span>
+                                <span th:if="${equipo.tipo.nombre == 'Rayos X'}"
+                                      class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
+                                    <i class="fas fa-x-ray mr-1"></i>
+                                    Rayos X
+                                </span>
+                                <span th:unless="${equipo.tipo.nombre == 'Monitor' || equipo.tipo.nombre == 'Ultrasonido' || equipo.tipo.nombre == 'Rayos X'}"
+                                      class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800"
+                                      th:text="${equipo.tipo.nombre}">
+                                    Otro
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-900" th:text="${equipo.noSerie}">SN123456</div>
+                                <div class="text-sm text-gray-500" th:text="${equipo.modelo}">Modelo ABC</div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-900" th:text="${equipo.anoDeFabricacion}">2023</div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="text-sm text-gray-900"
+                                     th:text="${#strings.length(equipo.informacionAdiciona) > 30 ? #strings.substring(equipo.informacionAdiciona, 0, 30) + '...' : equipo.informacionAdiciona}">
+                                    Información adicional...
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <div class="flex items-center justify-end space-x-2">
+                                    <a th:href="@{/centros/{centroId}/equipos/{equipoId}/historial(centroId=${centro.codigo}, equipoId=${equipo.id})}"
+                                       class="text-blue-600 hover:text-blue-900 p-2 hover:bg-blue-50 rounded-lg transition-colors"
+                                       title="Ver historial del equipo">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <button
+                                            class="text-green-600 hover:text-green-900 p-2 hover:bg-green-50 rounded-lg transition-colors btn-edit"
+                                            th:data-id="${equipo.id}"
+                                            th:data-centro-id="${centro.codigo}"
+                                            th:data-service-code="${equipo.serviceCode}"
+                                            th:data-tipo="${equipo.tipo.nombre}"
+                                            th:data-modelo="${equipo.modelo}"
+                                            th:data-no-serie="${equipo.noSerie}"
+                                            th:data-ano-de-fabricacion="${equipo.anoDeFabricacion}"
+                                            th:data-contrasena-disp="${equipo.contrasenaDisp}"
+                                            th:data-informacion-adiciona="${equipo.informacionAdiciona}">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn-delete text-red-600 hover:text-red-900 p-2 hover:bg-red-50 rounded-lg transition-colors"
+                                            th:data-object-id="${equipo.id}"
+                                            th:data-object-nombre="${equipo.serviceCode}"
+                                            th:data-centro-id="${equipo.centroMedico.codigoCentroMedico}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(equiposMedicos)}">
+                            <td colspan="6" class="px-6 py-8 text-center">
+                                <div class="text-gray-500">
+                                    <i class="fas fa-stethoscope text-4xl mb-4"></i>
+                                    <p class="text-lg font-medium">No hay equipos médicos registrados</p>
+                                    <p class="mt-1">Comienza agregando tu primer equipo médico al sistema</p>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Pagination Controls -->
+                <div class="px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between border-t border-gray-100 space-y-3 md:space-y-0" th:if="${page != null}">
+                    <div class="flex items-center space-x-3 text-sm text-gray-600" th:if="${page.totalElements > 0}">
+                        <span>Mostrando</span>
+                        <span class="font-medium" th:text="${page.number * page.size + 1}">1</span>
+                        <span>-</span>
+                        <span class="font-medium" th:text="${(page.number + 1) * page.size > page.totalElements ? page.totalElements : (page.number + 1) * page.size}">10</span>
+                        <span>de</span>
+                        <span class="font-semibold" th:text="${page.totalElements}">0</span>
+                        <span>equipos médicos</span>
+                        <form th:action="@{/centros/{centroId}/equipos(centroId=${centro.codigo})}" method="get" class="ml-4 ajax-size-form">
+                            <input type="hidden" name="page" value="0"/>
+                            <input type="hidden" name="sort" th:value="${sort}"/>
+                            <input type="hidden" name="dir" th:value="${dir}"/>
+                            <input type="hidden" name="search" th:value="${search}"/>
+                            <input type="hidden" name="tipo" th:value="${tipo}"/>
+                            <label class="text-gray-600 mr-2">Por página</label>
+                            <select name="size" class="border border-gray-300 rounded-lg px-2 py-1 text-sm" onchange="this.form.submit()">
+                                <option th:value="10" th:selected="${size == 10}">10</option>
+                                <option th:value="20" th:selected="${size == 20}">20</option>
+                                <option th:value="30" th:selected="${size == 30}">30</option>
+                                <option th:value="50" th:selected="${size == 50}">50</option>
+                                <option th:value="100" th:selected="${size == 100}">100</option>
+                            </select>
+                        </form>
+                    </div>
+                    <div class="flex items-center justify-end space-x-2" th:if="${page.totalPages > 1}">
+                        <a th:href="@{/centros/{centroId}/equipos(centroId=${centro.codigo}, page=${page.number - 1}, size=${size}, sort=${sort}, dir=${dir}, search=${search}, tipo=${tipo})}" data-ajax-page="true"
+                           class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50"
+                           th:classappend="${page.first} ? ' pointer-events-none opacity-50'">
+                            <i class="fas fa-chevron-left mr-1"></i>
+                            Anterior
+                        </a>
+                        <div class="hidden md:flex items-center">
+                            <a th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}" data-ajax-page="true"
+                               th:href="@{/centros/{centroId}/equipos(centroId=${centro.codigo}, page=${i}, size=${size}, sort=${sort}, dir=${dir}, search=${search}, tipo=${tipo})}"
+                               th:text="${i + 1}"
+                               class="mx-1 px-3 py-1.5 border rounded-lg text-sm"
+                               th:classappend="${i == page.number} ? ' bg-primary text-white border-primary' : ' bg-white text-gray-700 border-gray-300 hover:bg-gray-50'">
+                            </a>
+                        </div>
+                        <a th:href="@{/centros/{centroId}/equipos(centroId=${centro.codigo}, page=${page.number + 1}, size=${size}, sort=${sort}, dir=${dir}, search=${search}, tipo=${tipo})}" data-ajax-page="true"
+                           class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50"
+                           th:classappend="${page.last} ? ' pointer-events-none opacity-50'">
+                            Siguiente
+                            <i class="fas fa-chevron-right ml-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div id="equipoModal"
+     class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 z-50 transition-opacity duration-200 ease-out opacity-0">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div id="modalContent" class="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-screen overflow-y-auto
+              transform transition-all duration-200 ease-out opacity-0 scale-95">
+            <form id="createEquipoForm" th:action="${crearUrl}" th:object="${nuevoEquipoMedico}" method="post">
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-gray-900">Nuevo Equipo Médico</h3>
+                        <button type="button" onclick="closeModal()"
+                                class="text-gray-400 hover:text-gray-600 transition-colors">
+                            <i class="fas fa-times text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-6 space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Service Code</label>
+                            <input type="text" th:field="*{serviceCode}"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                   placeholder="Código único del equipo" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Tipo de Equipo</label>
+                            <div class="relative">
+                                <input type="hidden" id="tipoEquipoMedicoId" name="tipoEquipoMedicoId"/>
+                                <input type="text"
+                                       id="tipoEquipoMedicoDisplay"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 cursor-pointer focus:ring-2 focus:ring-primary focus:border-transparent"
+                                       placeholder="Seleccionar tipo de equipo"
+                                       readonly
+                                       onclick="openTipoEquipoModal()"
+                                       required/>
+                                <button type="button"
+                                        onclick="openTipoEquipoModal()"
+                                        class="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Modelo</label>
+                            <input type="text" th:field="*{modelo}"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                   placeholder="Modelo del equipo" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Número de Serie</label>
+                            <input type="text" th:field="*{noSerie}"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                   placeholder="Número de serie" required>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Año de Fabricación</label>
+                            <input
+                                    type="number"
+                                    th:field="*{anoDeFabricacion}"
+                                    id="anoDeFabricacion"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                    min="1900"
+                                    th:attr="max=${currentYear}"
+                                    step="1"
+                                    required
+                                    oninput="this.value = this.value.replace(/\D/g,'').slice(0,4);"
+                            />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Contraseña del
+                                Dispositivo</label>
+                            <input type="text" th:field="*{contrasenaDisp}"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                   placeholder="Contraseña de acceso">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Información Adicional</label>
+                        <textarea th:field="*{informacionAdiciona}" rows="3"
+                                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                  placeholder="Información adicional sobre el equipo..."></textarea>
+                    </div>
+                </div>
+
+                <div class="p-6 border-t border-gray-200 bg-gray-50 rounded-b-xl">
+                    <div class="flex items-center justify-end space-x-3">
+                        <button type="button" onclick="closeModal()"
+                                class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                            Cancelar
+                        </button>
+                        <button type="submit"
+                                class="px-4 py-2 text-sm font-medium text-white bg-primary border border-transparent rounded-lg hover:bg-blue-700 transition-colors">
+                            Crear Equipo Médico
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Confirmación de Eliminación -->
+<div id="deleteModal"
+     class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50 transition-opacity duration-200 ease-out opacity-0">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div id="deleteModalContent"
+             class="bg-white rounded-xl shadow-xl max-w-md w-full transform transition-all duration-200 ease-out opacity-0 scale-95">
+            <div class="p-6">
+                <div class="flex items-center justify-center w-12 h-12 mx-auto bg-red-100 rounded-full">
+                    <i class="fas fa-exclamation-triangle text-red-600 text-xl"></i>
+                </div>
+                <div class="mt-4 text-center">
+                    <h3 class="text-lg font-semibold text-gray-900">Confirmar Eliminación</h3>
+                    <p class="mt-2 text-sm text-gray-500">¿Está seguro que desea eliminar el equipo <strong
+                            id="objectName"></strong>?</p>
+                    <p class="mt-1 text-xs text-gray-400">Esta acción no se puede deshacer.</p>
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-gray-50 rounded-b-xl border-t border-gray-200">
+                <div class="flex items-center justify-end space-x-3">
+                    <button type="button" onclick="closeDeleteModal()"
+                            class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="button" id="confirmDeleteBtn"
+                            class="px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-lg hover:bg-red-700 transition-colors">
+                        <i class="fas fa-trash mr-2"></i>
+                        Eliminar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- tipo de EquipoMedico Modal -->
+<div id="tipoEquipoModal" class="fixed inset-0 z-50 hidden overflow-y-auto">
+    <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+        <!-- Background overlay -->
+        <div class="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75" onclick="closeTipoEquipoModal()"></div>
+
+        <!-- Modal panel -->
+        <div class="inline-block w-full max-w-2xl my-8 overflow-hidden text-left align-middle transition-all transform bg-white rounded-lg shadow-xl">
+            <!-- Modal header -->
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-medium text-gray-900">Seleccionar Tipo de Equipo Médico</h3>
+                    <button type="button" onclick="closeTipoEquipoModal()" class="text-gray-400 hover:text-gray-500">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search bar and Add button -->
+            <div class="px-6 py-4 border-b border-gray-200">
+                <div class="flex items-center space-x-3">
+                    <div class="relative flex-1">
+                        <input type="text"
+                               id="tipoEquipoSearch"
+                               class="w-full px-4 py-2 pl-10 pr-4 text-gray-700 bg-white border border-gray-300 rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary"
+                               placeholder="Buscar tipo de equipo..."
+                               onkeyup="searchTipoEquipo()">
+                        <div class="absolute inset-y-0 left-0 flex items-center pl-3">
+                            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <button type="button"
+                            onclick="toggleCreateTipoForm()"
+                            class="px-4 py-2 bg-primary text-white text-sm rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        <span>Agregar Tipo</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Create new tipo form (initially hidden) -->
+            <div id="createTipoForm" class="hidden px-6 py-4 bg-blue-50 border-b border-blue-200">
+                <form onsubmit="createNewTipoEquipo(event)">
+                    <h4 class="text-sm font-medium text-gray-900 mb-3">Crear Nuevo Tipo de Equipo</h4>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">Nombre del Tipo</label>
+                            <input type="text"
+                                   id="newTipoNombre"
+                                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                   placeholder="Ej: Desfibrilador"
+                                   required>
+                        </div>
+                        <div class="flex items-center justify-end space-x-2 pt-2">
+                            <button type="button"
+                                    onclick="toggleCreateTipoForm()"
+                                    class="px-3 py-1.5 text-sm text-gray-600 hover:text-gray-800 transition-colors">
+                                Cancelar
+                            </button>
+                            <button type="submit"
+                                    class="px-4 py-1.5 bg-primary text-white text-sm rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                          d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>Crear Tipo</span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Edit tipo form (initially hidden) -->
+            <div id="editTipoForm" class="hidden px-6 py-4 bg-yellow-50 border-b border-yellow-200">
+                <form onsubmit="updateTipoEquipo(event)">
+                    <h4 class="text-sm font-medium text-gray-900 mb-3">Editar Tipo de Equipo</h4>
+                    <input type="hidden" id="editTipoId"/>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">Nombre del Tipo</label>
+                            <input type="text"
+                                   id="editTipoNombre"
+                                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                   placeholder="Ej: Desfibrilador"
+                                   required>
+                        </div>
+                        <div class="flex items-center justify-end space-x-2 pt-2">
+                            <button type="button"
+                                    onclick="cancelEditTipo()"
+                                    class="px-3 py-1.5 text-sm text-gray-600 hover:text-gray-800 transition-colors">
+                                Cancelar
+                            </button>
+                            <button type="submit"
+                                    class="px-4 py-1.5 bg-yellow-600 text-white text-sm rounded-lg hover:bg-yellow-700 transition-colors flex items-center space-x-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                          d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>Actualizar</span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Equipment types list -->
+            <div class="px-6 py-4 max-h-96 overflow-y-auto">
+                <div id="tipoEquipoList" class="space-y-2">
+                    <!-- Items will be loaded dynamically -->
+                    <div class="flex items-center justify-center py-8">
+                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Tipo Confirmation Modal -->
+<div id="deleteTipoModal" class="fixed inset-0 z-50 hidden overflow-y-auto">
+    <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+        <!-- Background overlay -->
+        <div class="fixed inset-0 transition-opacity bg-gray-600 bg-opacity-75" onclick="closeDeleteTipoModal()"></div>
+
+        <!-- Modal panel -->
+        <div class="inline-block w-full max-w-md my-8 overflow-hidden text-left align-middle transition-all transform bg-white rounded-lg shadow-xl">
+            <div class="p-6">
+                <div class="flex items-center justify-center w-12 h-12 mx-auto bg-red-100 rounded-full">
+                    <i class="fas fa-exclamation-triangle text-red-600 text-xl"></i>
+                </div>
+                <div class="mt-4 text-center">
+                    <h3 class="text-lg font-semibold text-gray-900">Confirmar Eliminación</h3>
+                    <p class="mt-2 text-sm text-gray-500">
+                        ¿Está seguro que desea eliminar el tipo de equipo<strong id="deleteTipoName"></strong>?
+                    </p>
+                    <p class="mt-1 text-xs text-red-600">
+                        <i class="fas fa-exclamation-circle mr-1"></i>
+                        ¡Si existen equipos con este tipo no se completará la acción!
+                    </p>
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-gray-50 rounded-b-lg border-t border-gray-200">
+                <div class="flex items-center justify-end space-x-3">
+                    <button type="button" onclick="closeDeleteTipoModal()"
+                            class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="button" id="confirmDeleteTipoBtn" onclick="confirmDeleteTipo()"
+                            class="px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-lg hover:bg-red-700 transition-colors">
+                        <i class="fas fa-trash mr-2"></i>
+                        Eliminar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Filtro por Tipo -->
+<div id="filterTipoModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-md w-full overflow-hidden">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
+                <h3 class="text-lg font-medium text-gray-900">Filtrar por Tipo de Equipo</h3>
+                <button type="button" onclick="window.closeFilterTipoModal && window.closeFilterTipoModal()" class="text-gray-400 hover:text-gray-500">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="px-6 py-4 border-b border-gray-200">
+                <div class="relative">
+                    <input type="text" id="filterTipoSearch"
+                           class="w-full px-4 py-2 pl-10 pr-4 text-gray-700 bg-white border border-gray-300 rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary"
+                           placeholder="Buscar tipo de equipo..." />
+                    <div class="absolute inset-y-0 left-0 flex items-center pl-3">
+                        <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            <div class="px-6 py-4 max-h-80 overflow-y-auto">
+                <div id="filterTipoList" class="space-y-2">
+                    <div class="flex items-center justify-center py-8">
+                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex items-center justify-between">
+                <button id="clearFiltersBtn" class="px-3 py-1.5 text-xs text-gray-600 hover:text-gray-800 transition-colors">Limpiar</button>
+                <button id="applyFiltersBtn" class="px-4 py-1.5 bg-primary text-white text-xs rounded-lg hover:bg-blue-700 transition-colors">Aplicar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast notification -->
+<div id="toast"
+     class="fixed top-5 right-5 z-50 hidden max-w-xs w-full px-4 py-2 rounded-lg shadow-lg text-white
+            transition-transform transform translate-y-[-20px] opacity-0">
+</div>
+
+<!-- Animaciones -->
+<style>
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(-20px) scale(0.95);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    @keyframes slideOut {
+        from {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        to {
+            opacity: 0;
+            transform: translateY(-20px) scale(0.95);
+        }
+    }
+
+    .toast-enter {
+        animation: slideIn 0.3s ease-out forwards;
+    }
+
+    .toast-leave {
+        animation: slideOut 0.2s ease-in forwards;
+    }
+
+    .modal-enter {
+        animation: fadeInScale 0.25s ease-out forwards;
+    }
+
+    .modal-leave {
+        animation: fadeOutScale 0.2s ease-in forwards;
+    }
+</style>
+
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<script th:inline="javascript">
+    const centroIdService = /*[[${centro.codigoCentroMedico}]]*/ '';
+    const initialTipoFilter = /*[[${tipo}]]*/ null;
+</script>
+
+<script>
+    (function ($) {
+        // —— Variables y cacheo de selectores ——
+        var $modal, $form, $tbody, createUrl;
+        var deleteInfo = {}; // { id, centroId, row }
+
+        // —— Inicialización al cargar el DOM ——
+        $(function () {
+            $modal = $('#equipoModal');
+            $form = $('#createEquipoForm');
+            $tbody = $('#equiposTableBody');
+            createUrl = $form.attr('action');
+
+            // Exponer para los onclick de los botones en el HTML
+            window.openModalCreate = openCreateModal;
+            window.closeModal = hideModal;
+            window.closeDeleteModal = hideDeleteModal;
+
+            // Bind de eventos
+            $('#filterDropdown').on('click', function(e) {
+                e.preventDefault();
+                openFilterTipoModal();
+            });
+
+            // Server-side filter handling (modal buttons)
+            $('#clearFiltersBtn').on('click', clearFiltersServer);
+            $('#applyFiltersBtn').on('click', applyFiltersServer);
+
+            $tbody
+                .on('click', '.btn-edit', onEditClick)
+                .on('click', '.btn-delete', onDeleteClick);
+
+            $form.on('submit', onFormSubmit);
+            $('#confirmDeleteBtn').on('click', onConfirmDelete);
+
+            // compute available tipos initially
+            recomputeAvailableTipos();
+        });
+
+        // —— Apertura del modal en modo CREAR ——
+        function openCreateModal() {
+            $form
+                .attr('action', createUrl)
+                .find('button[type="submit"]').text('Crear Equipo Médico');
+            $modal.find('h3.text-lg').text('Nuevo Equipo Médico');
+            $form[0].reset();
+            showModal();
+        }
+
+        function showModal() {
+            const $w = $('#equipoModal'),
+                $c = $('#modalContent');
+            // 1) Mostrar wrapper y animarlo
+            $w.removeClass('hidden opacity-0')
+                .addClass('opacity-100');
+            // 2) Forzar reflow para que la transición se aplique
+            void $c[0].offsetWidth;
+            // 3) Animar contenido: fade-in + scale to 100%
+            $c.removeClass('opacity-0 scale-95')
+                .addClass('opacity-100 scale-100');
+        }
+
+        function hideModal() {
+            const $w = $('#equipoModal'),
+                $c = $('#modalContent');
+            // 1) Volver a estado inicial del contenido
+            $c.removeClass('opacity-100 scale-100')
+                .addClass('opacity-0 scale-95');
+            // 2) Tras la transición, ocultar wrapper
+            $c.one('transitionend', () => {
+                $w.removeClass('opacity-100')
+                    .addClass('opacity-0 hidden');
+            });
+        }
+
+
+        // —— Click en EDITAR ——
+        function onEditClick() {
+            var $btn = $(this),
+                id = $btn.data('id'),
+                centroId = $btn.data('centro-id'),
+                tipoNombre = $btn.data('tipo');
+
+            $form
+                .attr('action', '/centros/' + centroId + '/equipos/editar/' + id)
+                .find('button[type="submit"]').text('Guardar Cambios');
+            $modal.find('h3.text-lg').text('Editar Equipo Médico');
+
+            // Rellenar formulario
+            $form.find('input[name="serviceCode"]').val($btn.data('service-code'));
+            $form.find('input[name="tipoEquipoMedicoId"]').val($btn.data('tipo'));
+            $form.find('input[name="modelo"]').val($btn.data('modelo'));
+            $form.find('input[name="noSerie"]').val($btn.data('no-serie'));
+            $form.find('input[name="anoDeFabricacion"]').val($btn.data('ano-de-fabricacion'));
+            $form.find('input[name="contrasenaDisp"]').val($btn.data('contrasena-disp'));
+            $form.find('textarea[name="informacionAdiciona"]')
+                .val($btn.data('informacion-adiciona'));
+
+            fetch(`/api/tipos-equipo-medico/buscar?query=${encodeURIComponent(tipoNombre)}`)
+                .then(response => response.json())
+                .then(tipos => {
+                    const tipo = tipos.find(t => t.nombre === tipoNombre);
+                    if (tipo) {
+                        $('#tipoEquipoMedicoId').val(tipo.id);
+                        $('#tipoEquipoMedicoDisplay').val(tipo.nombre);
+                        selectedTipoEquipo = { id: tipo.id, nombre: tipo.nombre };
+                    }
+                });
+
+            showModal();
+        }
+
+        // —— ENVÍO del formulario (CREAR / EDITAR) ——
+        function onFormSubmit(e) {
+            e.preventDefault();
+            var action = $form.attr('action'),
+                isEdit = action.indexOf('/editar/') > -1;
+
+            $.post(action, $form.serialize())
+                .done(function (equipo) {
+                    refreshTable(equipo, isEdit);
+                    resetForm();
+                    hideModal();
+
+                    showToast(
+                        isEdit
+                            ? 'Equipo médico actualizado correctamente'
+                            : 'Equipo médico creado correctamente',
+                        'success'
+                    );
+
+                })
+                .fail(function (xhr) {
+                    alert(xhr.responseText || (isEdit ? 'Error al editar equipo' : 'Error al crear equipo'));
+                });
+        }
+
+        // —— Actualiza o añade la fila en la tabla ——
+        function refreshTable(e, isEdit) {
+            // 1) Quitar fila placeholder
+            $tbody.find('tr').has('td[colspan]').remove();
+
+            if (isEdit) {
+                // Actualizar fila existente
+                var $row = $tbody.find('.btn-edit[data-id="' + e.id + '"]').closest('tr');
+                $row.find('td:eq(0) .text-gray-900').text(e.serviceCode);
+                $row.find('td:eq(1) span').text(e.tipo);
+                $row.find('td:eq(2) .text-gray-900').text(e.noSerie);
+                $row.find('td:eq(2) .text-gray-500').text(e.modelo);
+                $row.find('td:eq(3) .text-gray-900')
+                    .text(new Date(e.anoDeFabricacion).getFullYear());
+                $row.find('td:eq(4) .text-gray-900').text(shorten(e.informacionAdiciona));
+
+                // Actualizar data-attributes
+                var $btn = $row.find('.btn-edit');
+                $btn.data('service-code', e.serviceCode)
+                    .data('tipo', e.tipo)
+                    .data('modelo', e.modelo)
+                    .data('no-serie', e.noSerie)
+                    .data('ano-de-fabricacion', e.anoDeFabricacion)
+                    .data('contrasena-disp', e.contrasenaDisp)
+                    .data('informacion-adiciona', e.informacionAdiciona);
+            } else {
+                // Añadir nueva fila
+                $tbody.append(buildRow(e));
+            }
+        }
+
+        // —— Construye el HTML de una fila nueva ——
+        function buildRow(equipo) {
+            var info = shorten(equipo.informacionAdiciona),
+                year = new Date(equipo.anoDeFabricacion).getFullYear();
+
+            return `
+      <tr class="hover:bg-gray-50">
+        <td class="px-6 py-4 whitespace-nowrap">
+          <div class="flex items-center">
+            <div class="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center text-white font-semibold text-sm">
+              ${equipo.serviceCode.substring(0, 3).toUpperCase()}
+            </div>
+            <div class="ml-4">
+              <div class="text-sm font-medium text-gray-900">${equipo.serviceCode}</div>
+              <div class="text-sm text-gray-500">Service Code</div>
+            </div>
+          </div>
+        </td>
+        <td class="px-6 py-4 whitespace-nowrap">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+            ${equipo.tipo.nombre}
+          </span>
+        </td>
+        <td class="px-6 py-4 whitespace-nowrap">
+          <div class="text-sm text-gray-900">${equipo.noSerie}</div>
+          <div class="text-sm text-gray-500">${equipo.modelo}</div>
+        </td>
+        <td class="px-6 py-4 whitespace-nowrap">
+          <div class="text-sm text-gray-900">${year}</div>
+        </td>
+        <td class="px-6 py-4 whitespace-nowrap">
+          <div class="text-sm text-gray-900">${info}</div>
+        </td>
+        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+          <a href="/centros/${equipo.centroMedico.codigoCentroMedico}/equipos/${equipo.id}/historial"
+             class="text-blue-600 hover:text-blue-900 p-2 hover:bg-blue-50 rounded-lg transition-colors"
+             title="Ver historial"><i class="fas fa-eye"></i></a>
+          <button class="text-green-600 hover:text-green-900 p-2 btn-edit"
+                  data-id="${equipo.id}"
+                  data-centro-id="${equipo.centroMedico.codigoCentroMedico}"
+                  data-service-code="${equipo.serviceCode}"
+                  data-tipo="${equipo.tipo.nombre}"
+                  data-modelo="${equipo.modelo}"
+                  data-no-serie="${equipo.noSerie}"
+                  data-ano-de-fabricacion="${equipo.anoDeFabricacion}"
+                  data-contrasena-disp="${equipo.contrasenaDisp}"
+                  data-informacion-adiciona="${equipo.informacionAdiciona}">
+            <i class="fas fa-edit"></i>
+          </button>
+          <button class="text-red-600 hover:text-red-900 p-2 btn-delete"
+                  data-object-id="${equipo.id}"
+                  data-object-nombre="${equipo.serviceCode}"
+                  data-centro-id="${equipo.centroMedico.codigoCentroMedico}">
+            <i class="fas fa-trash"></i>
+          </button>
+        </td>
+      </tr>
+    `;
+        }
+
+        // —— Trunca texto a 30 caracteres con “…” ——
+        function shorten(text) {
+            if (!text) return '';
+            return text.length > 30
+                ? text.substring(0, 30) + '…'
+                : text;
+        }
+
+        function resetForm() {
+            $form.attr('action', createUrl)
+                .find('button[type="submit"]').text('Crear Equipo Médico');
+            $form[0].reset();
+        }
+
+        // —— Click en ELIMINAR ——
+        function onDeleteClick() {
+            var $b = $(this);
+            deleteInfo = {
+                id: $b.data('object-id'),
+                centroId: $b.data('centro-id'),
+                row: $b.closest('tr')
+            };
+            $('#deleteEquipoName').text($b.data('object-nombre'));
+            var $w = $('#deleteModal'), $c = $('#deleteModalContent');
+            $w.removeClass('hidden opacity-0').addClass('opacity-100');
+            void $c[0].offsetWidth;
+            $c.removeClass('opacity-0 scale-95').addClass('opacity-100 scale-100');
+        }
+
+        function hideDeleteModal() {
+            var $w = $('#deleteModal'), $c = $('#deleteModalContent');
+            $c.removeClass('opacity-100 scale-100').addClass('opacity-0 scale-95');
+            $c.one('transitionend', function () {
+                $w.removeClass('opacity-100').addClass('opacity-0 hidden');
+            });
+        }
+
+        function onConfirmDelete() {
+            $('#confirmDeleteBtn')
+                .prop('disabled', true)
+                .html('<i class="fas fa-spinner fa-spin mr-2"></i>Eliminando...');
+            $.ajax({
+                url: '/centros/' + deleteInfo.centroId + '/equipos/eliminar/' + deleteInfo.id,
+                type: 'DELETE'
+            })
+                .done(function () {
+                    deleteInfo.row.remove();
+                    $('#confirmDeleteBtn')
+                        .prop('disabled', false)
+                        .html('<i class="fas fa-trash mr-2"></i>Eliminar');
+                    hideDeleteModal();
+                    showToast('Equipo médico eliminado', 'success');
+                })
+                .fail(function (xhr) {
+                    alert(xhr.responseText || 'Error al eliminar equipo');
+                    hideDeleteModal();
+                });
+        }
+
+        // —— FILTROS ——
+        function toggleFilterDropdown(e) {
+            e.stopPropagation();
+            $('#filterDropdownContent').toggleClass('hidden');
+        }
+
+        function hideFilterDropdown(e) {
+            if (!$(e.target).closest('#filterDropdown,#filterDropdownContent').length) {
+                $('#filterDropdownContent').addClass('hidden');
+            }
+        }
+
+        // Server-side filter functions
+        function clearFiltersServer(e) {
+            e.preventDefault();
+            $('#equipoSearch').val('');
+            filterTipoSeleccionado = '';
+
+            const $sizeForm = $('#equiposTableContainer form.ajax-size-form');
+            const size = $sizeForm.find('select[name="size"]').val() || 10;
+            const sort = $sizeForm.find('input[name="sort"]').val() || 'id';
+            const dir = $sizeForm.find('input[name="dir"]').val() || 'desc';
+
+            let url = `/centros/${centroIdService}/equipos?page=0&size=${size}&sort=${encodeURIComponent(sort)}&dir=${encodeURIComponent(dir)}&ajax=true`;
+            loadEquiposTable(url);
+            closeFilterTipoModal();
+            showToast('Filtros limpiados correctamente', 'success');
+        }
+
+        function applyFiltersServer(e) {
+            e.preventDefault();
+            const search = $('#equipoSearch').val();
+            const tipo = filterTipoSeleccionado;
+
+            const $sizeForm = $('#equiposTableContainer form.ajax-size-form');
+            const size = $sizeForm.find('select[name="size"]').val() || 10;
+            const sort = $sizeForm.find('input[name="sort"]').val() || 'id';
+            const dir = $sizeForm.find('input[name="dir"]').val() || 'desc';
+
+            let url = `/centros/${centroIdService}/equipos?page=0&size=${size}&sort=${encodeURIComponent(sort)}&dir=${encodeURIComponent(dir)}`;
+            if (search) url += '&search=' + encodeURIComponent(search);
+            if (tipo) url += '&tipo=' + encodeURIComponent(tipo);
+            url += '&ajax=true';
+
+            loadEquiposTable(url);
+            closeFilterTipoModal();
+            showToast('Filtros aplicados correctamente', 'success');
+        }
+
+        // —— Modal de filtro por tipo ——
+        var filterTipoSeleccionado = (typeof initialTipoFilter !== 'undefined' && initialTipoFilter) ? initialTipoFilter : '';
+        var availableTiposForFilter = [];
+
+        function recomputeAvailableTipos() {
+            var tiposSet = {};
+            $('#equiposTableBody tr').each(function () {
+                var txt = $(this).find('td:nth-child(2) span').first().text().trim();
+                if (txt) {
+                    tiposSet[txt] = true;
+                }
+            });
+            availableTiposForFilter = Object.keys(tiposSet).sort(function(a, b) {
+                return a.localeCompare(b, 'es', {sensitivity: 'base'});
+            });
+        }
+        // expose for external calls after AJAX reloads
+        window.recomputeAvailableTipos = recomputeAvailableTipos;
+
+        function openFilterTipoModal() {
+            $('#filterTipoModal').removeClass('hidden');
+            // ensure we are using the latest types from the current table
+            recomputeAvailableTipos();
+            const $input = $('#filterTipoSearch');
+            if (!$input.data('bound')) {
+                $input.on('keyup', function () {
+                    loadFilterTipos($(this).val());
+                });
+                $input.data('bound', true);
+            }
+            loadFilterTipos($input.val() || '');
+        }
+
+        function closeFilterTipoModal() {
+            $('#filterTipoModal').addClass('hidden');
+        }
+
+        function loadFilterTipos(query) {
+            const $list = $('#filterTipoList');
+            $list.html('<div class="flex items-center justify-center py-8"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div></div>');
+
+            const q = (query || '').toString().toLowerCase().trim();
+            const tipos = availableTiposForFilter.filter(function(n) {
+                return n.toLowerCase().indexOf(q) !== -1;
+            });
+
+            if (!tipos || tipos.length === 0) {
+                $list.html('<div class="text-center text-sm text-gray-500 py-8">No se encontraron tipos en la tabla actual</div>');
+                return;
+            }
+
+            const html = tipos.map(function(nombre) {
+                const selected = (filterTipoSeleccionado && nombre === filterTipoSeleccionado);
+                const safe = nombre.replace(/'/g, "\\'");
+                return `
+                <div class="group p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer flex items-center justify-between"
+                     onclick="window.selectFilterTipo && window.selectFilterTipo('${safe}')">
+                    <span class="text-sm text-gray-800">${nombre}</span>
+                    ${selected ? '<svg class="w-5 h-5 text-primary" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>' : ''}
+                </div>
+              `;
+            }).join('');
+            $list.html(html);
+        }
+
+        function selectFilterTipo(nombre) {
+            filterTipoSeleccionado = nombre || '';
+            loadFilterTipos($('#filterTipoSearch').val() || '');
+        }
+
+        // Expose to window for inline handlers
+        window.closeFilterTipoModal = closeFilterTipoModal;
+        window.selectFilterTipo = selectFilterTipo;
+
+    })(jQuery);
+
+    function showToast(message, type) {
+        var $toast = $('#toast');
+        // 1) Texto
+        $toast.text(message);
+        // 2) Colores
+        $toast
+            .removeClass('bg-green-500 bg-red-500 bg-blue-500')
+            .addClass(
+                type === 'success' ? 'bg-green-500' :
+                    type === 'error' ? 'bg-red-500' :
+                        'bg-blue-500'
+            );
+        // 3) Preparar animación de entrada
+        $toast
+            .removeClass('hidden toast-leave')
+            .addClass('toast-enter');
+        // 4) Después de 3s, iniciar salida
+        setTimeout(function () {
+            $toast
+                .removeClass('toast-enter')
+                .addClass('toast-leave');
+            // 5) Cuando termine la animación, ocultar totalmente
+            $toast.one('animationend', function () {
+                $toast.addClass('hidden');
+            });
+        }, 3000);
+    }
+
+    function change(tipo) {
+        if (!tipo) return;
+
+        $.get(`/centros/${centroIdService}/equipos/generar-servicecode`, {tipo})
+            .done(function (serviceCode) {
+                $('#equipoModal input[name="serviceCode"]').val(serviceCode);
+            })
+            .fail(function () {
+                alert("Error al generar Service Code");
+            });
+    }
+
+    let selectedTipoEquipo = null;
+
+    function openTipoEquipoModal() {
+        document.getElementById('tipoEquipoModal').classList.remove('hidden');
+        loadTipoEquipos();
+    }
+
+    function closeTipoEquipoModal() {
+        document.getElementById('tipoEquipoModal').classList.add('hidden');
+        document.getElementById('tipoEquipoSearch').value = '';
+    }
+
+    function loadTipoEquipos(query = '') {
+        const listContainer = document.getElementById('tipoEquipoList');
+        listContainer.innerHTML = '<div class="flex items-center justify-center py-8"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div></div>';
+
+        fetch(`/api/tipos-equipo-medico/buscar?query=${encodeURIComponent(query)}`)
+            .then(response => response.json())
+            .then(tipos => {
+                if (tipos.length === 0) {
+                    listContainer.innerHTML = `
+                    <div class="text-center py-8">
+                        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                        </svg>
+                        <p class="mt-2 text-sm text-gray-500">No se encontraron tipos de equipo</p>
+                        <p class="text-xs text-gray-400 mt-1">Haz clic en "Agregar Tipo" para crear uno nuevo</p>
+                    </div>
+                `;
+                    return;
+                }
+
+                listContainer.innerHTML = tipos.map(tipo => `
+                <div class="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors duration-150"
+                     onclick="selectTipoEquipo(${tipo.id}, '${tipo.nombre.replace(/'/g, "\\'")}'">
+                    <div class="flex items-start justify-between">
+                        <div class="flex-1">
+                            <h4 class="text-sm font-medium text-gray-900">${tipo.nombre}</h4>
+                        </div>
+                        <div class="ml-4">
+                            ${selectedTipoEquipo && selectedTipoEquipo.id === tipo.id ?
+                    '<svg class="w-5 h-5 text-primary" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>' :
+                    ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            })
+            .catch(error => {
+                console.error('Error loading tipos de equipo:', error);
+                listContainer.innerHTML = '<p class="text-center text-red-500 py-8">Error al cargar los tipos de equipo</p>';
+            });
+    }
+
+
+    function searchTipoEquipo() {
+        const query = document.getElementById('tipoEquipoSearch').value;
+        loadTipoEquipos(query);
+    }
+
+    function selectTipoEquipo(id, nombre) {
+        selectedTipoEquipo = {id, nombre};
+        document.getElementById('tipoEquipoMedicoId').value = id;
+        document.getElementById('tipoEquipoMedicoDisplay').value = nombre;
+        change(nombre)
+        closeTipoEquipoModal();
+    }
+
+    // For edit modal, you'll need to add similar functionality
+    function openEditTipoEquipoModal(equipoId) {
+        // Similar implementation for edit modal
+    }
+
+    function toggleCreateTipoForm() {
+        const form = document.getElementById('createTipoForm');
+        const isHidden = form.classList.contains('hidden');
+
+        if (isHidden) {
+            form.classList.remove('hidden');
+            document.getElementById('newTipoNombre').focus();
+        } else {
+            form.classList.add('hidden');
+            // Clear form
+            document.getElementById('newTipoNombre').value = '';
+        }
+    }
+
+    function createNewTipoEquipo(event) {
+        event.preventDefault();
+
+        const nombre = document.getElementById('newTipoNombre').value.trim();
+
+        if (!nombre) {
+            showToast('Por favor ingrese un nombre para el tipo de equipo', 'error');
+            return;
+        }
+
+        // Show loading state
+        const submitButton = event.target.querySelector('button[type="submit"]');
+        const originalContent = submitButton.innerHTML;
+        submitButton.disabled = true;
+        submitButton.innerHTML = '<svg class="animate-spin h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Creando...';
+
+        // Make API call to create new tipo
+        fetch('/api/tipos-equipo-medico/crear', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                nombre: nombre
+            })
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Error al crear el tipo de equipo');
+                }
+                return response.json();
+            })
+            .then(newTipo => {
+                // Success
+                showToast('Tipo de equipo creado exitosamente', 'success');
+
+                // Clear and hide form
+                document.getElementById('newTipoNombre').value = '';
+                toggleCreateTipoForm();
+
+                // Reload the list
+                loadTipoEquipos();
+
+                // Optionally, auto-select the newly created tipo
+                setTimeout(() => {
+                    selectTipoEquipo(newTipo.id, newTipo.nombre);
+                }, 500);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('Error al crear el tipo de equipo', 'error');
+            })
+            .finally(() => {
+                // Restore button state
+                submitButton.disabled = false;
+                submitButton.innerHTML = originalContent;
+            });
+    }
+
+    let editingTipoId = null;
+
+    function openTipoEquipoModal() {
+        document.getElementById('tipoEquipoModal').classList.remove('hidden');
+        loadTipoEquipos();
+    }
+
+    function closeTipoEquipoModal() {
+        document.getElementById('tipoEquipoModal').classList.add('hidden');
+        document.getElementById('tipoEquipoSearch').value = '';
+        cancelEditTipo();
+        toggleCreateTipoForm(false);
+    }
+
+    function searchTipoEquipo() {
+        const query = document.getElementById('tipoEquipoSearch').value;
+        loadTipoEquipos(query);
+    }
+
+
+    function toggleCreateTipoForm(show = null) {
+        const form = document.getElementById('createTipoForm');
+        const editForm = document.getElementById('editTipoForm');
+
+        // Hide edit form if showing create form
+        if (!editForm.classList.contains('hidden')) {
+            cancelEditTipo();
+        }
+
+        if (show === null) {
+            form.classList.toggle('hidden');
+        } else if (show) {
+            form.classList.remove('hidden');
+        } else {
+            form.classList.add('hidden');
+        }
+
+        if (!form.classList.contains('hidden')) {
+            document.getElementById('newTipoNombre').focus();
+        } else {
+            document.getElementById('newTipoNombre').value = '';
+        }
+    }
+
+    function createNewTipoEquipo(event) {
+        event.preventDefault();
+
+        const nombre = document.getElementById('newTipoNombre').value.trim();
+
+        if (!nombre) {
+            showToast('Por favor ingrese un nombre para el tipo de equipo', 'error');
+            return;
+        }
+
+        // Check if the name is at least 3 characters long
+        if (nombre.length < 3) {
+            showToast('El nombre del tipo de equipo debe tener al menos 3 caracteres', 'error');
+            return;
+        }
+
+        const submitButton = event.target.querySelector('button[type="submit"]');
+        const originalContent = submitButton.innerHTML;
+        submitButton.disabled = true;
+        submitButton.innerHTML = '<svg class="animate-spin h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Creando...';
+
+        fetch('/api/tipos-equipo-medico/crear', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({nombre: nombre})
+        })
+            .then(response => {
+                if (!response.ok) {
+                    return response.text().then(text => {
+                        throw new Error(text);
+                    });
+                }
+                return response.json();
+            })
+            .then(newTipo => {
+                showToast('Tipo de equipo creado exitosamente', 'success');
+                document.getElementById('newTipoNombre').value = '';
+                toggleCreateTipoForm(false);
+                loadTipoEquipos();
+
+                setTimeout(() => {
+                    selectTipoEquipo(newTipo.id, newTipo.nombre);
+                }, 500);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast(error.message || 'Error al crear el tipo de equipo', 'error');
+            })
+            .finally(() => {
+                submitButton.disabled = false;
+                submitButton.innerHTML = originalContent;
+            });
+    }
+
+    function startEditTipo(id, nombre) {
+        editingTipoId = id;
+        document.getElementById('editTipoId').value = id;
+        document.getElementById('editTipoNombre').value = nombre;
+
+        // Hide create form if open
+        toggleCreateTipoForm(false);
+
+        // Show edit form
+        document.getElementById('editTipoForm').classList.remove('hidden');
+        document.getElementById('editTipoNombre').focus();
+    }
+
+    function cancelEditTipo() {
+        editingTipoId = null;
+        document.getElementById('editTipoForm').classList.add('hidden');
+        document.getElementById('editTipoId').value = '';
+        document.getElementById('editTipoNombre').value = '';
+    }
+
+
+    // Toast notification function
+    function showToast(message, type = 'info') {
+        // Create toast element
+        const toast = document.createElement('div');
+        toast.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg transform transition-all duration-300 translate-x-full z-50`;
+
+        // Set color based on type
+        if (type === 'success') {
+            toast.className += ' bg-green-500 text-white';
+        } else if (type === 'error') {
+            toast.className += ' bg-red-500 text-white';
+        } else {
+            toast.className += ' bg-blue-500 text-white';
+        }
+
+        toast.innerHTML = `
+        <div class="flex items-center space-x-2">
+            <span>${message}</span>
+        </div>
+    `;
+
+        document.body.appendChild(toast);
+
+        // Animate in
+        setTimeout(() => {
+            toast.classList.remove('translate-x-full');
+        }, 100);
+
+        // Remove after 3 seconds
+        setTimeout(() => {
+            toast.classList.add('translate-x-full');
+            setTimeout(() => {
+                document.body.removeChild(toast);
+            }, 300);
+        }, 3000);
+    }
+
+    function loadTipoEquipos(query = '') {
+        const listContainer = document.getElementById('tipoEquipoList');
+        listContainer.innerHTML = '<div class="flex items-center justify-center py-8"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div></div>';
+
+        fetch(`/api/tipos-equipo-medico/buscar?query=${encodeURIComponent(query)}`)
+            .then(response => response.json())
+            .then(tipos => {
+                if (tipos.length === 0) {
+                    listContainer.innerHTML = `
+                <div class="text-center py-8">
+                    <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                    </svg>
+                    <p class="mt-2 text-sm text-gray-500">No se encontraron tipos de equipo</p>
+                    <p class="text-xs text-gray-400 mt-1">Haz clic en "Agregar Tipo" para crear uno nuevo</p>
+                </div>
+            `;
+                    return;
+                }
+
+                listContainer.innerHTML = tipos.map(tipo => `
+            <div class="group p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors duration-150">
+                <div class="flex items-start justify-between">
+                    <div class="flex-1 cursor-pointer" onclick="selectTipoEquipo(${tipo.id}, '${tipo.nombre.replace(/'/g, "\\'")}')">
+                        <h4 class="text-sm font-medium text-gray-900">${tipo.nombre}</h4>
+                    </div>
+                    <div class="flex items-center space-x-2 ml-4">
+                        ${selectedTipoEquipo && selectedTipoEquipo.id === tipo.id ?
+                    '<svg class="w-5 h-5 text-primary" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>' :
+                    ''}
+                        <button type="button"
+                                onclick="startEditTipo(${tipo.id}, '${tipo.nombre.replace(/'/g, "\\'")}')"
+                                class="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-gray-600 transition-all duration-150"
+                                title="Editar tipo">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                            </svg>
+                        </button>
+                        <button type="button"
+                                onclick="openDeleteTipoModal(${tipo.id}, '${tipo.nombre.replace(/'/g, "\\'")}')"
+                                class="opacity-0 group-hover:opacity-100 p-1 text-red-400 hover:text-red-600 transition-all duration-150"
+                                title="Eliminar tipo">
+                            <i class="fas fa-trash-alt text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+            })
+            .catch(error => {
+                console.error('Error loading tipos de equipo:', error);
+                listContainer.innerHTML = '<p class="text-center text-red-500 py-8">Error al cargar los tipos de equipo</p>';
+            });
+    }
+
+    // Add these new functions for delete functionality
+    let deletingTipoId = null;
+
+    function openDeleteTipoModal(id, nombre) {
+        deletingTipoId = id;
+        document.getElementById('deleteTipoName').textContent = nombre;
+        document.getElementById('deleteTipoModal').classList.remove('hidden');
+    }
+
+    function closeDeleteTipoModal() {
+        document.getElementById('deleteTipoModal').classList.add('hidden');
+        deletingTipoId = null;
+    }
+
+    function confirmDeleteTipo() {
+        if (!deletingTipoId) return;
+
+        const confirmBtn = document.getElementById('confirmDeleteTipoBtn');
+        const originalContent = confirmBtn.innerHTML;
+        confirmBtn.disabled = true;
+        confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Eliminando...';
+
+        fetch(`/api/tipos-equipo-medico/eliminar/${deletingTipoId}`, {
+            method: 'DELETE'
+        })
+            .then(response => {
+                if (!response.ok) {
+                    return response.text().then(text => {
+                        throw new Error(text || 'Error al eliminar el tipo de equipo');
+                    });
+                }
+                return response.text();
+            })
+            .then(() => {
+                showToast('Tipo de equipo eliminado exitosamente', 'success');
+                closeDeleteTipoModal();
+                loadTipoEquipos();
+
+                // If the deleted tipo was selected, clear the selection
+                if (selectedTipoEquipo && selectedTipoEquipo.id === deletingTipoId) {
+                    selectedTipoEquipo = null;
+                    document.getElementById('tipoEquipoMedicoId').value = '';
+                    document.getElementById('tipoEquipoMedicoDisplay').value = '';
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast(error.message || 'Error al eliminar el tipo de equipo', 'error');
+            })
+            .finally(() => {
+                confirmBtn.disabled = false;
+                confirmBtn.innerHTML = originalContent;
+            });
+    }
+
+
+</script>
+
+<script>
+    // AJAX pagination for equipos médicos
+    function appendAjaxParam(url) {
+        return url + (url.indexOf('?') > -1 ? '&' : '?') + 'ajax=true';
+    }
+    
+    function loadEquiposTable(url) {
+        $.get(url, function(fragmentHtml) {
+            $('#equiposTableContainer').replaceWith(fragmentHtml);
+            const total = $('#equiposTableContainer #equiposMeta').data('total');
+            if (typeof total !== 'undefined') {
+                $('#totalEquipos').text(total);
+            }
+            // after DOM replacement, recompute tipos from table
+            if (window.recomputeAvailableTipos) {
+                window.recomputeAvailableTipos();
+            }
+        });
+    }
+    
+    $(document).on('click', '#equiposTableContainer a[data-ajax-page="true"]', function (e) {
+        e.preventDefault();
+        const url = appendAjaxParam($(this).attr('href'));
+        loadEquiposTable(url);
+    });
+    
+    $(document).on('change', '#equiposTableContainer form.ajax-size-form select', function () {
+        const $form = $(this).closest('form');
+        let url = $form.attr('action') + '?' + $form.serialize();
+        url = appendAjaxParam(url);
+        loadEquiposTable(url);
+    });
+</script>
+
+</body>
+</html>

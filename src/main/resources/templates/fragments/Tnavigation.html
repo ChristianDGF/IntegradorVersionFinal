@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Navigation Fragments</title>
+</head>
+<body>
+
+<!-- Sidebar Navigation Fragment -->
+<div th:fragment="sidebar(activeSection)"
+     class="bg-white w-64 min-h-screen shadow-xl border-r border-gray-200 flex flex-col">
+    <!-- Logo Section -->
+    <div class="px-6 border-b border-gray-200 flex items-center justify-center" style="height: 6.5rem;">
+        <img src="/img/image-3.png" alt="XelectMedical Logo" class="h-14 object-contain">
+    </div>
+
+    <!-- Navigation Menu -->
+    <nav class="mt-6 flex-1">
+        <div class="px-6 space-y-2">
+            <!-- Dashboard -->
+            <a href="/tecnico"
+               th:classappend="${activeSection == 'dashboard'} ? 'text-primary bg-blue-50 border-r-2 border-primary' : 'text-gray-600 hover:text-primary hover:bg-gray-50'"
+               class="flex items-center space-x-3 px-3 py-2 rounded-lg transition-colors">
+                <i class="fas fa-tachometer-alt w-5 text-center"></i>
+                <span th:class="${activeSection == 'dashboard'} ? 'font-medium' : ''">Dashboard</span>
+            </a>
+
+            <!-- Citas -->
+            <a href="/tecnico/agenda"
+               th:classappend="${activeSection == 'agenda'} ? 'text-primary bg-blue-50 border-r-2 border-primary' : 'text-gray-600 hover:text-primary hover:bg-gray-50'"
+               class="flex items-center space-x-3 px-3 py-2 rounded-lg transition-colors">
+                <i class="fas fa-calendar-check w-5 text-center"></i>
+                <span th:class="${activeSection == 'agenda'} ? 'font-medium' : ''">Agenda</span>
+            </a>
+
+            <!-- Perfil -->
+            <a href="/perfil"
+               th:classappend="${activeSection == 'perfil'} ? 'text-primary bg-blue-50 border-r-2 border-primary' : 'text-gray-600 hover:text-primary hover:bg-gray-50'"
+               class="flex items-center space-x-3 px-3 py-2 rounded-lg transition-colors">
+                <i class="fas fa-user-circle w-5 text-center"></i>
+                <span th:class="${activeSection == 'perfil'} ? 'font-medium' : ''">Mi Perfil</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- User Profile Section -->
+    <a href="/perfil">
+        <div class="" style="padding-left: 1.5rem;">
+            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
+                        <i class="fas fa-user text-white text-sm"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-gray-700 truncate"
+                           th:text="${#authentication?.principal?.nombre ?: 'Usuario'}">Usuario</p>
+                        <p class="text-xs text-gray-500"
+                           th:text="${#authentication?.principal?.rol ?: 'invitado'}">Rol</p>
+                    </div>
+                </div>
+                <a href="/logout"
+                   class="text-gray-400 hover:text-[#a42222] transition-colors duration-200"
+                   title="Cerrar Sesión">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+            </div>
+        </div>
+    </a>
+</div>
+
+<!-- Common Head Section Fragment -->
+<head th:fragment="commonHead(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title + ' - XelectMedical'}">XelectMedical</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+</body>
+</html>

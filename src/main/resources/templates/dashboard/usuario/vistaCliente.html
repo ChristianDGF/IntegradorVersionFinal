@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="fragments/navigation :: commonHead('Gestión de Clientes')"></head>
+<body class="bg-gray-50 font-sans">
+<div class="flex h-screen">
+    <!-- Sidebar Navigation Component -->
+    <div th:replace="fragments/navigation :: sidebar('clientes')"></div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <!-- Header -->
+        <div class="bg-white border-b border-gray-200 px-4 lg:px-6 py-6" style="height: 6.5rem;">
+            <div class="flex items-center h-full">
+                <div>
+                    <h2 class="text-xl lg:text-2xl font-bold text-gray-800">Gestión de Clientes</h2>
+                    <p class="text-gray-600 mt-1 text-sm lg:text-base">Administra los clientes registrados en el
+                        sistema</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Content Area -->
+        <div class="p-6 overflow-auto flex-1">
+            <!-- Controls Toolbar -->
+            <div class="bg-white rounded-lg border border-gray-200 p-4 mb-6">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
+                    <!-- Left side - Search -->
+                    <div class="flex items-center">
+                        <!-- Search Bar -->
+                        <div class="relative">
+                            <input id="clienteSearch" type="text" placeholder="Buscar clientes por nombre, cédula o rnc..."
+                                   class="pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent w-full sm:w-96 text-sm"
+                                   th:value="${search}">
+                            <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        </div>
+                    </div>
+
+                    <!-- Right side - Actions -->
+                    <div class="flex items-center space-x-3">
+                        <!-- Filter Dropdown -->
+                        <div class="relative">
+                            <button id="filterDropdown"
+                                    class="flex items-center space-x-2 px-4 py-2.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-sm">
+                                <i class="fas fa-filter text-gray-500"></i>
+                                <span class="text-gray-700">Filtros</span>
+                                <i class="fas fa-chevron-down text-gray-400 text-xs"></i>
+                            </button>
+
+                            <!-- Dropdown Content -->
+                            <div id="filterDropdownContent"
+                                 class="hidden absolute right-0 mt-2 w-72 bg-white rounded-lg border border-gray-200 shadow-lg z-50">
+                                <div class="p-4">
+                                    <h3 class="text-sm font-semibold text-gray-800 mb-3">Filtrar Clientes</h3>
+
+                                    <!-- Status Filter -->
+                                    <div class="mb-4">
+                                        <label class="block text-xs font-medium text-gray-700 mb-2">Estado</label>
+                                        <div class="space-y-2">
+                                            <label class="flex items-center">
+                                                <input id="filterVerificados" type="checkbox"
+                                                       class="w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary focus:ring-2"
+                                                       th:checked="${verificado == true}">
+                                                <span class="ml-2 text-sm text-gray-600">Verificados</span>
+                                            </label>
+                                            <label class="flex items-center">
+                                                <input id="filterPendientes" type="checkbox"
+                                                       class="w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary focus:ring-2"
+                                                       th:checked="${verificado == false}">
+                                                <span class="ml-2 text-sm text-gray-600">Pendientes</span>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <!-- Centro Médico Filter -->
+                                    <div class="mb-4">
+                                        <label class="block text-xs font-medium text-gray-700 mb-2">Centro
+                                            Médico</label>
+                                        <select id="filterCentro" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                                            <option value="">Todos los centros</option>
+                                            <option th:each="c : ${centrosMedicos}"
+                                                    th:value="${c.codigoCentroMedico}"
+                                                    th:selected="${centro != null and centro == c.codigoCentroMedico}"
+                                                    th:text="${c.nombre}"></option>
+                                        </select>
+                                    </div>
+
+                                    <!-- Filter Actions -->
+                                    <div class="flex items-center justify-between pt-3 border-t border-gray-200">
+                                        <button class="px-3 py-1.5 text-xs text-gray-600 hover:text-gray-800 transition-colors">
+                                            Limpiar
+                                        </button>
+                                        <button class="px-4 py-1.5 bg-primary text-white text-xs rounded-lg hover:bg-blue-700 transition-colors">
+                                            Aplicar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="openModal(false)"
+                                class="bg-primary hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg flex items-center space-x-2 transition-colors text-sm font-medium">
+                            <i class="fas fa-plus"></i>
+                            <span>Nuevo Cliente</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Total Clientes</p>
+                            <p id="totalClientes" class="text-2xl font-bold text-gray-900" th:text="${page != null ? page.totalElements : #lists.size(clientes)}">0</p>
+                        </div>
+                        <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-users text-blue-600 text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Verificados</p>
+                            <p class="text-2xl font-bold text-green-600"
+                               th:text="${#lists.size(clientes.?[verificado == true])}">0</p>
+                        </div>
+                        <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-user-check text-green-600 text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Pendientes</p>
+                            <p class="text-2xl font-bold text-orange-600"
+                               th:text="${#lists.size(clientes.?[verificado == false])}">0</p>
+                        </div>
+                        <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-user-clock text-orange-600 text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div id="clientesTableContainer" th:fragment="clientesTable" class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-auto">
+                <span id="clientesMeta" class="hidden" th:attr="data-total=${page.totalElements}"></span>
+                <div class="p-6 border-b border-gray-100">
+                    <h3 class="text-lg font-semibold text-gray-800">Lista de Clientes</h3>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Cliente
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Contacto
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Centro Médico
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Estado
+                            </th>
+                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Acciones
+                            </th>
+                        </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                        <tr th:each="cliente : ${clientes}" class="hover:bg-gray-50 transition-colors">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <div class="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-semibold text-sm"
+                                         th:text="${#strings.substring(cliente.nombre, 0, 2).toUpperCase()}">AB
+                                    </div>
+                                    <div class="ml-4">
+                                        <div class="text-sm font-medium text-gray-900" th:text="${cliente.nombre}">Ana
+                                            García
+                                        </div>
+                                        <div class="text-sm text-gray-500" th:text="${cliente.cedula}">001-1234567-8
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-900" th:text="${cliente.email}">ana@example.com</div>
+                                <div class="text-sm text-gray-500" th:text="${cliente.telefono}">(555)000-0000</div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-900"
+                                     th:text="${cliente.miCentroMedico != null ? cliente.miCentroMedico.nombre : 'Sin asignar'}">
+                                    Centro Médico ABC
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                        <span th:if="${cliente.verificado}"
+                                              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                            <i class="fas fa-check-circle mr-1"></i>
+                                            Verificado
+                                        </span>
+                                <span th:unless="${cliente.verificado}"
+                                      class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                            <i class="fas fa-clock mr-1"></i>
+                                            Pendiente
+                                        </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <div class="flex items-center justify-end space-x-2">
+                                    <a th:href="@{/cliente/visualizar/{id}(id=${cliente.codigoUsuario})}"
+                                       class="text-blue-600 hover:text-blue-900 p-2 hover:bg-blue-50 rounded-lg transition-colors"
+                                       title="Ver perfil del cliente">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <button class="text-green-600 hover:text-green-900 p-2 hover:bg-green-50 rounded-lg transition-colors btn-edit"
+                                            th:data-id="${cliente.codigoUsuario}"
+                                            th:data-username="${cliente.username}"
+                                            th:data-email="${cliente.email}"
+                                            th:data-nombre="${cliente.nombre}"
+                                            th:data-cedula="${cliente.cedula}"
+                                            th:data-telefono="${cliente.telefono}"
+                                            th:data-direccion="${cliente.direccion}"
+                                            th:data-centro-codigo="${cliente.miCentroMedico != null ? cliente.miCentroMedico.codigoCentroMedico : ''}"
+                                            th:data-centro-nombre="${cliente.miCentroMedico != null ? cliente.miCentroMedico.nombre : ''}">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+
+                                    <button onclick="onDeleteClick(this)"  class="btn-delete text-red-600 hover:text-red-900 p-2 hover:bg-red-50 rounded-lg transition-colors"
+                                        th:data-object-id="${cliente.codigoUsuario}"
+                                        th:data-object-nombre="${cliente.nombre}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(clientes)}">
+                            <td colspan="5" class="px-6 py-8 text-center">
+                                <div class="text-gray-500">
+                                    <i class="fas fa-users text-4xl mb-4"></i>
+                                    <p class="text-lg font-medium">No hay clientes registrados</p>
+                                    <p class="mt-1">Comienza agregando tu primer cliente al sistema</p>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between border-t border-gray-100 space-y-3 md:space-y-0" th:if="${page != null}">
+                    <div class="flex items-center space-x-3 text-sm text-gray-600" th:if="${page.totalElements > 0}">
+                        <span>Mostrando</span>
+                        <span class="font-medium" th:text="${page.number * page.size + 1}">1</span>
+                        <span>-</span>
+                        <span class="font-medium" th:text="${(page.number + 1) * page.size > page.totalElements ? page.totalElements : (page.number + 1) * page.size}">10</span>
+                        <span>de</span>
+                        <span class="font-semibold" th:text="${page.totalElements}">0</span>
+                        <span>clientes</span>
+                        <form th:action="@{/clientes}" method="get" class="ml-4 ajax-size-form">
+                            <input type="hidden" name="page" value="0"/>
+                            <input type="hidden" name="sort" th:value="${sort}"/>
+                            <input type="hidden" name="dir" th:value="${dir}"/>
+                            <input type="hidden" name="search" th:value="${search}"/>
+                            <input type="hidden" name="verificado" th:value="${verificado}"/>
+                            <input type="hidden" name="centro" th:value="${centro}"/>
+                            <label class="text-gray-600 mr-2">Por página</label>
+                            <select name="size" class="border border-gray-300 rounded-lg px-2 py-1 text-sm" onchange="this.form.submit()">
+                                <option th:value="10" th:selected="${size == 10}">10</option>
+                                <option th:value="20" th:selected="${size == 20}">20</option>
+                                <option th:value="50" th:selected="${size == 50}">50</option>
+                                <option th:value="100" th:selected="${size == 100}">100</option>
+                            </select>
+                        </form>
+                    </div>
+                    <div class="flex items-center justify-end space-x-2" th:if="${page.totalPages > 1}">
+                        <a th:href="@{/clientes(page=${page.number - 1}, size=${size}, sort=${sort}, dir=${dir}, search=${search}, verificado=${verificado}, centro=${centro})}" data-ajax-page="true"
+                           class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50"
+                           th:classappend="${page.first} ? ' pointer-events-none opacity-50'">
+                            <i class="fas fa-chevron-left mr-1"></i>
+                            Anterior
+                        </a>
+                        <div class="hidden md:flex items-center">
+                            <a th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}" data-ajax-page="true"
+                               th:href="@{/clientes(page=${i}, size=${size}, sort=${sort}, dir=${dir}, search=${search}, verificado=${verificado}, centro=${centro})}"
+                               th:text="${i + 1}"
+                               class="mx-1 px-3 py-1.5 border rounded-lg text-sm"
+                               th:classappend="${i == page.number} ? ' bg-primary text-white border-primary' : ' bg-white text-gray-700 border-gray-300 hover:bg-gray-50'">
+                            </a>
+                        </div>
+                        <a th:href="@{/clientes(page=${page.number + 1}, size=${size}, sort=${sort}, dir=${dir}, search=${search}, verificado=${verificado}, centro=${centro})}" data-ajax-page="true"
+                           class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50"
+                           th:classappend="${page.last} ? ' pointer-events-none opacity-50'">
+                            Siguiente
+                            <i class="fas fa-chevron-right ml-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div id="clientModal" class="fixed inset-0 z-50 hidden overflow-y-auto transition-all duration-300 ease-out opacity-0 scale-95">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-screen overflow-y-auto">
+            <form id="clienteForm" th:action="@{/cliente/crear}" th:object="${nuevoCliente}" method="post">
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-gray-900">Nuevo Cliente</h3>
+                        <button type="button" onclick="closeModal()"
+                                class="text-gray-400 hover:text-gray-600 transition-colors">
+                            <i class="fas fa-times text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-6 space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Usuario</label>
+                            <input type="text" th:field="*{username}"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                   placeholder="Nombre de usuario" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Correo Electrónico</label>
+                            <input id="inputEmail" type="email" th:field="*{email}"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                   placeholder="email@ejemplo.com" required>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
+                            <input id="inputPassword" type="text" th:field="*{password}"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                   placeholder="••••••••" required>
+                            <p id="passwordHelp" class="text-xs text-gray-500 mt-1 hidden">Deje en blanco para
+                                mantener la contraseña actual</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Nombre Completo</label>
+                            <input type="text" th:field="*{nombre}"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                   placeholder="Nombre y apellidos" required>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Cédula</label>
+                            <input type="text" th:field="*{cedula}" id="cedula"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                   placeholder="000-0000000-0" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Teléfono</label>
+                            <input type="text" th:field="*{telefono}" id="telefono"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                   placeholder="(000) 000-0000">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Dirección</label>
+                        <input type="text" th:field="*{direccion}"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                               placeholder="Dirección completa" maxlength="250">
+                    </div>
+
+                    <div>
+                        <div class="relative">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Centro Médico</label>
+                            <div class="relative">
+                                <input type="text"
+                                       id="centroMedicoSearch"
+                                       name="centroMedicoNombre"
+                                       class="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                       placeholder="Buscar centro médico..."
+                                       autocomplete="off">
+                                <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                                    <i class="fas fa-search text-gray-400"></i>
+                                </div>
+                            </div>
+
+                            <!-- Campo oculto para enviar el código -->
+                            <input type="hidden" id="centroMedicoCodigo" th:field="*{miCentroMedico}">
+
+                            <!-- Lista de sugerencias -->
+                            <div id="centroMedicoSuggestions"
+                                 class="absolute z-10 w-full bg-white border border-gray-300 rounded-lg shadow-lg mt-1 max-h-60 overflow-y-auto hidden">
+                            </div>
+
+                            <!-- Mensaje cuando no hay resultados -->
+                            <div id="noResults" class="absolute z-10 w-full bg-white border border-gray-300 rounded-lg shadow-lg mt-1 p-3 text-gray-500 text-sm hidden">
+                                No se encontraron centros médicos
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-6 border-t border-gray-200 bg-gray-50 rounded-b-xl">
+                    <div class="flex items-center justify-end space-x-3">
+                        <button type="button" onclick="closeModal()"
+                                class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                            Cancelar
+                        </button>
+                        <button type="submit" id="submitClienteBtn"
+                                class="px-4 py-2 text-sm font-medium text-white bg-primary border border-transparent rounded-lg hover:bg-blue-700 transition-colors">
+                            Crear Cliente
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<!-- Modal de Confirmación de Eliminación -->
+<div id="deleteModal"
+     class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50 transition-opacity duration-200 ease-out opacity-0">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div id="deleteModalContent"
+             class="bg-white rounded-xl shadow-xl max-w-md w-full transform transition-all duration-200 ease-out opacity-0 scale-95">
+            <div class="p-6">
+                <div class="flex items-center justify-center w-12 h-12 mx-auto bg-red-100 rounded-full">
+                    <i class="fas fa-exclamation-triangle text-red-600 text-xl"></i>
+                </div>
+                <div class="mt-4 text-center">
+                    <h3 class="text-lg font-semibold text-gray-900">Confirmar Eliminación</h3>
+                    <p class="mt-2 text-sm text-gray-500">¿Está seguro que desea eliminar Cliente <strong id="objectName"></strong>?</p>
+                    <p class="mt-1 text-xs text-gray-400">Esta acción no se puede deshacer.</p>
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-gray-50 rounded-b-xl border-t border-gray-200">
+                <div class="flex items-center justify-end space-x-3">
+                    <button type="button" onclick="hideDeleteModal()"
+                            class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="button" id="confirmDeleteBtn"
+                            class="px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-lg hover:bg-red-700 transition-colors">
+                        <i class="fas fa-trash mr-2"></i>
+                        Eliminar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast notification -->
+<div id="toast"
+     class="fixed top-5 right-5 z-50 hidden max-w-xs w-full px-4 py-2 rounded-lg shadow-lg text-white
+            transition-transform transform translate-y-[-20px] opacity-0">
+</div>
+
+<!-- Animaciones -->
+<style>
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(-20px) scale(0.95);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    @keyframes slideOut {
+        from {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        to {
+            opacity: 0;
+            transform: translateY(-20px) scale(0.95);
+        }
+    }
+
+    .toast-enter {
+        animation: slideIn 0.3s ease-out forwards;
+    }
+
+    .toast-leave {
+        animation: slideOut 0.2s ease-in forwards;
+    }
+
+    .modal-enter {
+        animation: fadeInScale 0.25s ease-out forwards;
+    }
+
+    .modal-leave {
+        animation: fadeOutScale 0.2s ease-in forwards;
+    }
+</style>
+
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.inputmask/5.0.9/jquery.inputmask.min.js"></script>
+
+<script>
+
+    $(document).ready(function () {
+        $('#telefono').inputmask('(999)-999-9999');
+        $('#cedula').inputmask('999-9999999-9');
+
+        // Filter dropdown functionality
+        $('#filterDropdown').click(function (e) {
+            e.stopPropagation();
+            $('#filterDropdownContent').toggleClass('hidden');
+        });
+
+        // Close dropdown when clicking outside
+        $(document).click(function (e) {
+            if (!$(e.target).closest('#filterDropdown, #filterDropdownContent').length) {
+                $('#filterDropdownContent').addClass('hidden');
+            }
+        });
+
+        // Prevent dropdown from closing when clicking inside it
+        $('#filterDropdownContent').click(function (e) {
+            e.stopPropagation();
+        });
+
+        // Clear filters functionality (server-side refresh)
+        $('#filterDropdownContent').on('click', 'button:contains("Limpiar")', function (e) {
+            e.preventDefault();
+            $('#clienteSearch').val('');
+            $('#filterVerificados').prop('checked', false);
+            $('#filterPendientes').prop('checked', false);
+            $('#filterCentro').val('');
+            const $sizeForm = $('#clientesTableContainer form.ajax-size-form');
+            const size = $sizeForm.find('select[name="size"]').val() || 10;
+            const sort = $sizeForm.find('input[name="sort"]').val() || 'codigoUsuario';
+            const dir = $sizeForm.find('input[name="dir"]').val() || 'desc';
+            let url = '/clientes?page=0&size=' + size + '&sort=' + encodeURIComponent(sort) + '&dir=' + encodeURIComponent(dir) + '&ajax=true';
+            loadClientesTable(url);
+            showFilterMessage('Filtros limpiados correctamente', 'success');
+        });
+
+        // Apply filters functionality (server-side refresh)
+        $('#filterDropdownContent').on('click', 'button:contains("Aplicar")', function (e) {
+            e.preventDefault();
+            const search = $('#clienteSearch').val();
+            const verificados = $('#filterVerificados').is(':checked');
+            const pendientes = $('#filterPendientes').is(':checked');
+            const centro = $('#filterCentro').val();
+
+            let verificadoParam = '';
+            if (verificados && !pendientes) verificadoParam = 'true';
+            if (!verificados && pendientes) verificadoParam = 'false';
+
+            const $sizeForm = $('#clientesTableContainer form.ajax-size-form');
+            const size = $sizeForm.find('select[name="size"]').val() || 10;
+            const sort = $sizeForm.find('input[name="sort"]').val() || 'codigoUsuario';
+            const dir = $sizeForm.find('input[name="dir"]').val() || 'desc';
+            let url = '/clientes?page=0&size=' + size + '&sort=' + encodeURIComponent(sort) + '&dir=' + encodeURIComponent(dir);
+            if (search) url += '&search=' + encodeURIComponent(search);
+            if (verificadoParam !== '') url += '&verificado=' + verificadoParam;
+            if (centro) url += '&centro=' + encodeURIComponent(centro);
+            url += '&ajax=true';
+            loadClientesTable(url);
+            $('#filterDropdownContent').addClass('hidden');
+            showFilterMessage('Filtros aplicados correctamente', 'success');
+        });
+
+        // Function to apply filters to the table
+        function applyFilters() {
+            const verificadoFilter = $('#filterDropdownContent input[type="checkbox"]:eq(0)').is(':checked');
+            const pendienteFilter = $('#filterDropdownContent input[type="checkbox"]:eq(1)').is(':checked');
+            const centroMedicoFilter = $('#filterDropdownContent select').val();
+
+            // Show/hide table rows based on filters
+            $('tbody tr').each(function () {
+                let showRow = true;
+                const $row = $(this);
+
+                // Skip empty state row
+                if ($row.find('td[colspan]').length > 0) {
+                    return;
+                }
+
+                // Check status filter
+                if ((verificadoFilter || pendienteFilter) && !(verificadoFilter && pendienteFilter)) {
+                    const hasVerificado = $row.find('.bg-green-100').length > 0;
+                    const hasPendiente = $row.find('.bg-yellow-100').length > 0;
+
+                    if (verificadoFilter && !hasVerificado) showRow = false;
+                    if (pendienteFilter && !hasPendiente) showRow = false;
+                }
+
+                // Check centro medico filter
+                if (centroMedicoFilter && centroMedicoFilter !== '') {
+                    const centroText = $row.find('td:eq(2)').text().toLowerCase();
+                    if (!centroText.includes(centroMedicoFilter.toLowerCase())) {
+                        showRow = false;
+                    }
+                }
+
+                // Show or hide the row
+                if (showRow) {
+                    $row.show();
+                } else {
+                    $row.hide();
+                }
+            });
+
+            // Update visible count
+            updateVisibleCount();
+        }
+
+        // Function to update visible count
+        function updateVisibleCount() {
+            const visibleRows = $('tbody tr:visible').not(':has(td[colspan])').length;
+            const totalRows = $('tbody tr').not(':has(td[colspan])').length;
+
+            // Update stats if needed
+            console.log(`Mostrando ${visibleRows} de ${totalRows} clientes`);
+        }
+
+        // Function to show filter messages
+        function showFilterMessage(message, type) {
+            // Remove existing messages
+            $('.filter-message').remove();
+
+            // Create message element
+            const messageClass = type === 'success' ? 'bg-green-100 text-green-800 border-green-200' : 'bg-red-100 text-red-800 border-red-200';
+            const messageHtml = `
+                <div class="filter-message fixed top-20 right-6 px-4 py-2 rounded-lg border ${messageClass} shadow-lg z-50">
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i>
+                        <span class="text-sm font-medium">${message}</span>
+                    </div>
+                </div>
+            `;
+
+            // Add to page
+            $('body').append(messageHtml);
+
+            // Auto remove after 3 seconds
+            setTimeout(() => {
+                $('.filter-message').fadeOut(300, function () {
+                    $(this).remove();
+                });
+            }, 3000);
+        }
+    });
+
+
+
+
+</script>
+
+<script th:inline="javascript">
+    // Obtener los centros médicos desde Thymeleaf
+    const centrosMedicos = /*[[${centrosMedicos}]]*/ [];
+
+    let centroMedicoAutocomplete;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        centroMedicoAutocomplete = new AutocompleteCentroMedico();
+
+        // Eliminar cliente
+        $(document).on('click', '.btn-delete', function () {
+            const id = $(this).data('object-id');
+            const nombre = $(this).data('object-nombre');
+            $('#deleteModal').removeClass('hidden');
+            $('#objectName').text(nombre);
+            $('#confirmDeleteBtn').data('object-id', id);
+        });
+
+        $('#confirmDeleteBtn').on('click', onConfirmDelete);
+
+        // Editar cliente
+        $(document).on('click', '.btn-edit', function () {
+            const $btn = $(this);
+            const id = $btn.data('id');
+
+            const $form = $('#clienteForm');
+            $form.attr('action', '/cliente/editar/' + id);
+            $form.find('button[type="submit"]').text('Guardar Cambios');
+            $('#clientModal h3').text('Editar Cliente');
+
+            $form.find('input[name="username"]').val($btn.data('username'));
+            $form.find('input[name="email"]').val($btn.data('email'));
+            $form.find('input[name="nombre"]').val($btn.data('nombre'));
+            $form.find('input[name="cedula"]').val($btn.data('cedula'));
+            $form.find('input[name="telefono"]').val($btn.data('telefono'));
+            $form.find('input[name="direccion"]').val($btn.data('direccion'));
+            $form.find('input[name="centroMedicoNombre"]').val($btn.data('centro-nombre'));
+            $form.find('input[name="miCentroMedico"]').val($btn.data('centro-codigo'));
+            $('#inputPassword').removeAttr('required');
+            $('#inputEmail').prop('readonly', true);
+            $('#cedula').prop('readonly', true);
+
+
+            openModal(true);
+        });
+
+        // Envío asincrónico crear/editar
+        $('#clienteForm').on('submit', function (e) {
+            e.preventDefault();
+            const $form = $(this);
+            const action = $form.attr('action');
+            const isEdit = action.includes('/editar/');
+            const $submitBtn = $('#submitClienteBtn');
+
+            // Validación centro médico
+            if (!centroMedicoAutocomplete.isValid()) {
+                centroMedicoAutocomplete.setInvalid();
+                centroMedicoAutocomplete.searchInput.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center'
+                });
+                centroMedicoAutocomplete.searchInput.focus();
+                alert('Por favor, seleccione un centro médico válido de la lista.');
+                return;
+            }
+
+            // Mostrar "cargando"
+            $submitBtn.html('<i class="fas fa-spinner fa-spin mr-2"></i>' + (isEdit ? 'Guardando...' : 'Creando...'));
+            $submitBtn.prop('disabled', true);
+
+            $.post(action, $form.serialize())
+                .done(function (cliente) {
+                    refreshRow(cliente, isEdit);
+                    if (!isEdit) {
+                        $form[0].reset();
+                    }
+                    closeModal();
+                    showToast(
+                        isEdit ? 'Cliente actualizado correctamente' : 'Cliente creado exitosamente',
+                        'success'
+                    );
+                })
+                .fail(function (xhr) {
+                    let errorMsg = 'Error al procesar la solicitud.';
+
+                    if (xhr && xhr.responseText) {
+                        errorMsg = xhr.responseText;
+                    }
+
+                    showToast(errorMsg, 'error');
+                })
+                .always(function () {
+                    $submitBtn.prop('disabled', false);
+                    $submitBtn.html(isEdit ? 'Guardar Cambios' : 'Crear Cliente');
+                });
+        });
+
+    });
+
+    function onDeleteClick(btn) {
+        const $b = $(btn);
+        deleteInfo = {
+            id: $b.data('object-id'),
+            row: $b.closest('tr')
+        };
+
+        $('#objectName').text($b.data('object-nombre'));
+
+        const $modal = $('#deleteModal');
+        const $content = $('#deleteModalContent');
+
+        $modal.removeClass('hidden opacity-0').addClass('opacity-100');
+        void $content[0].offsetWidth;
+        $content.removeClass('opacity-0 scale-95').addClass('opacity-100 scale-100');
+    }
+
+
+    function hideDeleteModal() {
+        var $w = $('#deleteModal'), $c = $('#deleteModalContent');
+        $c.removeClass('opacity-100 scale-100').addClass('opacity-0 scale-95');
+        $c.one('transitionend', function () {
+            $w.removeClass('opacity-100').addClass('opacity-0 hidden');
+        });
+    }
+
+    function onConfirmDelete() {
+        $('#confirmDeleteBtn')
+            .prop('disabled', true)
+            .html('<i class="fas fa-spinner fa-spin mr-2"></i>Eliminando...');
+        $.ajax({
+            url: '/cliente/eliminar/' + deleteInfo.id,
+            type: 'DELETE'
+        })
+            .done(function () {
+                deleteInfo.row.remove();
+                hideDeleteModal();
+                showToast('Cliente eliminado', 'success');
+                $('#confirmDeleteBtn')
+                    .prop('disabled', false)
+                    .html('<i class="fas fa-trash mr-2"></i>Eliminar');
+            })
+            .fail(function (xhr) {
+                alert(xhr.responseText || 'Error al eliminar cliente');
+                hideDeleteModal();
+                $('#confirmDeleteBtn')
+                    .prop('disabled', false)
+                    .html('<i class="fas fa-trash mr-2"></i>Eliminar');
+            });
+    }
+
+    function openModal(isEdit = false) {
+        if (!isEdit) {
+            resetClientForm();
+            $('#inputPassword').attr('required', true);
+            $('#inputEmail').prop('readonly', false);
+            $('#cedula').prop('readonly', false);
+            document.getElementById('passwordHelp').classList.add('hidden');
+        }else{
+            $('#inputPassword').removeAttr('required');
+            $('#inputEmail').attr('readonly',true);
+            $('#cedula').prop('readonly', true);
+            document.getElementById('passwordHelp').classList.remove('hidden');
+        }
+
+        const $modal = $('#clientModal');
+        $modal.removeClass('hidden');
+        setTimeout(() => $modal.removeClass('opacity-0 scale-95'), 10);
+    }
+
+    function closeModal() {
+        const $modal = $('#clientModal');
+        $modal.addClass('opacity-0 scale-95');
+        setTimeout(() => $modal.addClass('hidden'), 300);
+    }
+
+    function resetClientForm() {
+        const $form = $('#clienteForm');
+        $form.attr('action', '/cliente/crear');
+        $form[0].reset();
+
+        $form.find('button[type="submit"]').text('Crear Cliente');
+        $('#clientModal h3').text('Nuevo Cliente');
+
+        $('#centroMedicoSearch').val('');
+        $('#centroMedicoCodigo').val('');
+
+
+        $('#inputPassword').attr('required', true);
+        $('#inputEmail').prop('readonly', false);
+        $('#cedula').prop('readonly', false);
+
+    }
+
+    function refreshRow(cliente, isEdit) {
+        const $tbody = $('tbody');
+        const id = cliente.codigoUsuario;
+
+        const estado = cliente.verificado
+            ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                <i class="fas fa-check-circle mr-1"></i>Verificado
+            </span>`
+            : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                <i class="fas fa-clock mr-1"></i>Pendiente
+            </span>`;
+
+        const html = `
+        <tr class="hover:bg-gray-50 transition-colors">
+            <td class="px-6 py-4 whitespace-nowrap">
+                <div class="flex items-center">
+                    <div class="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-semibold text-sm">
+                        ${cliente.nombre.substring(0, 2).toUpperCase()}
+                    </div>
+                    <div class="ml-4">
+                        <div class="text-sm font-medium text-gray-900">${cliente.nombre}</div>
+                        <div class="text-sm text-gray-500">${cliente.cedula}</div>
+                    </div>
+                </div>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm text-gray-900">${cliente.email}</div>
+                <div class="text-sm text-gray-500">${cliente.telefono}</div>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm text-gray-900">${cliente.miCentroMedico?.nombre || 'Sin asignar'}</div>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap">${estado}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                <div class="flex items-center justify-end space-x-2">
+                    <a href="/cliente/visualizar/${id}" class="text-blue-600 hover:text-blue-900 p-2 hover:bg-blue-50 rounded-lg transition-colors">
+                        <i class="fas fa-eye"></i>
+                    </a>
+                    <button class="text-green-600 hover:text-green-900 p-2 hover:bg-green-50 rounded-lg transition-colors btn-edit"
+                        data-id="${id}"
+                        data-username="${cliente.username}"
+                        data-email="${cliente.email}"
+                        data-nombre="${cliente.nombre}"
+                        data-cedula="${cliente.cedula}"
+                        data-telefono="${cliente.telefono}"
+                        data-direccion="${cliente.direccion || ''}"
+                        data-centro-codigo="${cliente.miCentroMedico?.codigoCentroMedico || ''}"
+                        data-centro-nombre="${cliente.miCentroMedico?.nombre || ''}">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn-delete text-red-600 hover:text-red-900 p-2 hover:bg-red-50 rounded-lg transition-colors"
+                        data-object-id="${id}"
+                        data-object-nombre="${cliente.nombre}">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </td>
+        </tr>`;
+
+        if (isEdit) {
+            const $oldRow = $tbody.find(`.btn-edit[data-id="${id}"]`).closest('tr');
+            $oldRow.replaceWith(html);
+        } else {
+            $tbody.find('tr:has(td[colspan])').remove(); // elimina fila vacía
+            $tbody.append(html);
+        }
+    }
+
+
+
+    class AutocompleteCentroMedico {
+        constructor() {
+            this.searchInput = document.getElementById('centroMedicoSearch');
+            this.hiddenInput = document.getElementById('centroMedicoCodigo');
+            this.suggestionsContainer = document.getElementById('centroMedicoSuggestions');
+            this.noResultsDiv = document.getElementById('noResults');
+            this.selectedIndex = -1;
+
+            this.init();
+        }
+
+        init() {
+            this.searchInput.addEventListener('input', (e) => this.handleInput(e));
+            this.searchInput.addEventListener('keydown', (e) => this.handleKeydown(e));
+            this.searchInput.addEventListener('focus', (e) => this.handleFocus(e));
+
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('#centroMedicoSearch') && !e.target.closest('#centroMedicoSuggestions')) {
+                    this.hideSuggestions();
+                }
+            });
+
+
+        }
+
+        isValid() {
+            return this.hiddenInput.value !== '';
+        }
+
+        setInvalid() {
+            this.searchInput.classList.add('border-red-500', 'ring-2', 'ring-red-400');
+        }
+
+
+        handleInput(e) {
+            const query = e.target.value.trim();
+
+            // ⚠️ Solo borramos el hiddenInput si el valor ya no coincide con el actual
+            const matchedCentro = centrosMedicos.find(c => c.nombre === query);
+            if (!matchedCentro) {
+                this.hiddenInput.value = ''; // Solo borra si lo escrito ya no es válido
+            }
+
+            if (query.length === 0) {
+                this.hideSuggestions();
+                return;
+            }
+
+            this.searchCentros(query);
+        }
+
+        handleFocus(e) {
+            const query = e.target.value.trim();
+            if (query.length > 0) {
+                this.searchCentros(query);
+            }
+        }
+
+        handleKeydown(e) {
+            const suggestions = this.suggestionsContainer.querySelectorAll('.suggestion-item');
+            const hasSuggestions = suggestions.length > 0;
+
+            switch(e.key) {
+                case 'ArrowDown':
+                    e.preventDefault();
+                    if (hasSuggestions) {
+                        this.selectedIndex = Math.min(this.selectedIndex + 1, suggestions.length - 1);
+                        this.updateSelection();
+                    }
+                    break;
+
+                case 'ArrowUp':
+                    e.preventDefault();
+                    if (hasSuggestions) {
+                        this.selectedIndex = Math.max(this.selectedIndex - 1, 0);
+                        this.updateSelection();
+                    }
+                    break;
+
+                case 'Enter':
+                    if (this.selectedIndex >= 0 && hasSuggestions) {
+                        e.preventDefault();
+                        this.selectSuggestion(suggestions[this.selectedIndex]);
+                    }
+                    break;
+
+                case 'Escape':
+                    this.hideSuggestions();
+                    break;
+            }
+        }
+
+
+
+
+
+        searchCentros(query) {
+            const results = centrosMedicos.filter(centro =>
+                centro.nombre.toLowerCase().includes(query.toLowerCase())
+            );
+            this.showSuggestions(results);
+            if (results.length === 1) {
+                this.selectSuggestionFromData(results[0]);
+            }
+        }
+
+        selectSuggestionFromData(centro) {
+            this.searchInput.value = centro.nombre;
+            this.hiddenInput.value = centro.codigo;
+            this.searchInput.classList.remove('border-red-500', 'ring-2', 'ring-red-400');
+            this.hideSuggestions();
+        }
+
+
+        showSuggestions(results) {
+            this.selectedIndex = -1;
+
+            if (results.length === 0) {
+                this.suggestionsContainer.classList.add('hidden');
+                this.noResultsDiv.classList.remove('hidden');
+                return;
+            }
+
+            this.noResultsDiv.classList.add('hidden');
+
+            this.suggestionsContainer.innerHTML = results.map((centro, index) => `
+            <div class="suggestion-item px-3 py-2 cursor-pointer hover:bg-blue-50 border-b border-gray-100 last:border-b-0"
+                 data-codigo="${centro.codigo}"
+                 data-nombre="${centro.nombre}"
+                 data-index="${index}">
+                <div class="font-medium text-gray-900">${this.highlightMatch(centro.nombre, this.searchInput.value)}</div>
+                <div class="text-sm text-gray-500">Código: ${centro.codigo}</div>
+            </div>
+        `).join('');
+
+            this.suggestionsContainer.querySelectorAll('.suggestion-item').forEach(item => {
+                item.addEventListener('click', () => this.selectSuggestion(item));
+            });
+
+            this.suggestionsContainer.classList.remove('hidden');
+        }
+
+        highlightMatch(text, query) {
+            if (!query) return text;
+
+            const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+            return text.replace(regex, '<mark class="bg-yellow-200">$1</mark>');
+        }
+
+        updateSelection() {
+            const suggestions = this.suggestionsContainer.querySelectorAll('.suggestion-item');
+
+            suggestions.forEach((item, index) => {
+                if (index === this.selectedIndex) {
+                    item.classList.add('bg-blue-100');
+                } else {
+                    item.classList.remove('bg-blue-100');
+                }
+            });
+        }
+
+        selectSuggestion(item) {
+            const codigo = item.getAttribute('data-codigo');
+            const nombre = item.getAttribute('data-nombre');
+
+            this.searchInput.value = nombre;
+            this.hiddenInput.value = codigo;
+
+            this.searchInput.classList.remove('border-red-500', 'ring-2', 'ring-red-400');
+            this.hideSuggestions();
+        }
+
+        hideSuggestions() {
+            this.suggestionsContainer.classList.add('hidden');
+            this.noResultsDiv.classList.add('hidden');
+            this.selectedIndex = -1;
+        }
+
+    }
+
+    function showToast(message, type) {
+        var $toast = $('#toast');
+        // 1) Texto
+        $toast.text(message);
+        // 2) Colores
+        $toast
+            .removeClass('bg-green-500 bg-red-500 bg-blue-500')
+            .addClass(
+                type === 'success' ? 'bg-green-500' :
+                    type === 'error' ? 'bg-red-500' :
+                        'bg-blue-500'
+            );
+        // 3) Preparar animación de entrada
+        $toast
+            .removeClass('hidden toast-leave')
+            .addClass('toast-enter');
+        // 4) Después de 3s, iniciar salida
+        setTimeout(function () {
+            $toast
+                .removeClass('toast-enter')
+                .addClass('toast-leave');
+            // 5) Cuando termine la animación, ocultar totalmente
+            $toast.one('animationend', function () {
+                $toast.addClass('hidden');
+            });
+        }, 3000);
+    }
+
+
+</script>
+
+<script>
+    // AJAX pagination for clientes
+    function appendAjaxParam(url) {
+        return url + (url.indexOf('?') > -1 ? '&' : '?') + 'ajax=true';
+    }
+    function loadClientesTable(url) {
+        $.get(url, function(fragmentHtml) {
+            $('#clientesTableContainer').replaceWith(fragmentHtml);
+            const total = $('#clientesTableContainer #clientesMeta').data('total');
+            if (typeof total !== 'undefined') {
+                $('#totalClientes').text(total);
+            }
+        });
+    }
+    $(document).on('click', '#clientesTableContainer a[data-ajax-page="true"]', function (e) {
+        e.preventDefault();
+        const url = appendAjaxParam($(this).attr('href'));
+        loadClientesTable(url);
+    });
+    $(document).on('change', '#clientesTableContainer form.ajax-size-form select', function () {
+        const $form = $(this).closest('form');
+        let url = $form.attr('action') + '?' + $form.serialize();
+        url = appendAjaxParam(url);
+        loadClientesTable(url);
+    });
+</script>
+
+
+<script>
+    function openEditModal() {
+        document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+        document.getElementById('editModal').classList.add('hidden');
+    }
+
+    function openPasswordModal() {
+        document.getElementById('passwordModal').classList.remove('hidden');
+    }
+
+    function closePasswordModal() {
+        document.getElementById('passwordModal').classList.add('hidden');
+    }
+
+    $(document).ready(function () {
+        // Máscaras con limpieza si queda incompleto
+        $('#telefono').inputmask({
+            mask: '(999)-999-9999',
+            clearIncomplete: true,
+            showMaskOnHover: false,
+            onincomplete: function() {
+                this.setCustomValidity('Complete el teléfono.');
+            },
+            oncomplete: function() {
+                this.setCustomValidity('');
+            }
+        });
+
+        $('#cedula').inputmask({
+            mask: '999-9999999-9',
+            clearIncomplete: true,
+            showMaskOnHover: false,
+            onincomplete: function() {
+                this.setCustomValidity('Complete la cédula.');
+            },
+            oncomplete: function() {
+                this.setCustomValidity('');
+            }
+        });
+
+        // Bloquea el submit si alguna máscara está incompleta
+        $('#clienteForm').on('submit', function(e){
+            const telOk = $('#telefono').inputmask('isComplete');
+            const cedOk = $('#cedula').inputmask('isComplete');
+
+            if (!telOk || !cedOk) {
+                e.preventDefault();
+
+                // Fuerza el mensaje nativo y enfoca el primero incompleto
+                if (!cedOk) { document.getElementById('cedula').reportValidity(); $('#cedula').focus(); return; }
+                if (!telOk) { document.getElementById('telefono').reportValidity(); $('#telefono').focus(); }
+            }
+        });
+
+    });
+</script>
+
+</body>
+</html>

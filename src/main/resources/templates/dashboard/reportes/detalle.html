@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reporte Técnico #<span th:text="${reporte.codigoReporte}">123</span></title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        @media print {
+            body { 
+                background: white !important; 
+                font-size: 10pt;
+                line-height: 1.3;
+                color: black !important;
+            }
+            
+            .no-print { 
+                display: none !important; 
+            }
+            
+            .print-container {
+                max-width: none !important;
+                margin: 0 !important;
+                padding: 15mm !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            
+            .print-header {
+                border-bottom: 2px solid #000;
+                padding-bottom: 8mm;
+                margin-bottom: 8mm;
+            }
+            
+            .print-section {
+                margin-bottom: 6mm;
+                page-break-inside: avoid;
+            }
+            
+            .print-title {
+                font-size: 14pt;
+                font-weight: bold;
+                margin-bottom: 4mm;
+            }
+            
+            .print-subtitle {
+                font-size: 11pt;
+                font-weight: 600;
+                margin-bottom: 2mm;
+                border-bottom: 1px solid #ccc;
+                padding-bottom: 1mm;
+            }
+            
+            .print-content {
+                font-size: 9pt;
+                line-height: 1.4;
+            }
+            
+            .print-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8mm;
+                margin-bottom: 4mm;
+            }
+            
+            .print-info-item {
+                margin-bottom: 2mm;
+            }
+            
+            .print-info-label {
+                font-weight: 600;
+                font-size: 8pt;
+                color: #666;
+            }
+            
+            .print-info-value {
+                font-size: 9pt;
+                margin-top: 1mm;
+            }
+            
+            /* Tamaños específicos para secciones */
+            h2.print-subtitle {
+                font-size: 11pt !important;
+            }
+            
+            h3 {
+                font-size: 9pt !important;
+            }
+            
+            .text-xs {
+                font-size: 8pt !important;
+            }
+            
+            .text-sm {
+                font-size: 9pt !important;
+            }
+            
+            table {
+                font-size: 8pt !important;
+            }
+            
+            table th {
+                font-size: 8pt !important;
+                font-weight: 600;
+            }
+            
+            table td {
+                font-size: 8pt !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- Web Header (No Print) -->
+    <div class="no-print bg-white border-b border-gray-200 sticky top-0 z-10">
+        <div class="px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-file-medical-alt text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-semibold text-gray-900">
+                            Reporte Técnico #<span th:text="${reporte.codigoReporte}">123</span>
+                        </h1>
+                        <p class="text-gray-500 text-sm">Detalle del servicio técnico</p>
+                    </div>
+                </div>
+                
+                <!-- Action Buttons -->
+                <div class="flex items-center space-x-2">
+                    <button onclick="window.print()"
+                        class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg flex items-center space-x-2 transition-colors text-sm">
+                        <i class="fas fa-print"></i>
+                        <span>Imprimir</span>
+                    </button>
+                    <button onclick="window.close()"
+                       class="bg-gray-500 hover:bg-gray-600 text-white px-3 py-2 rounded-lg flex items-center space-x-2 transition-colors text-sm">
+                        <i class="fas fa-times"></i>
+                        <span>Cerrar</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <div class="print-container max-w-4xl mx-auto p-6 bg-white shadow-lg my-6">
+        <!-- Print Header -->
+        <div class="print-header">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h1 class="print-title text-2xl font-bold text-gray-900">REPORTE TÉCNICO</h1>
+                    <p class="text-gray-600">Código: #<span th:text="${reporte.codigoReporte}">123</span></p>
+                </div>
+                <div class="text-right text-sm text-gray-600">
+                    <p>Fecha de generación: <span th:text="${#temporals.format(#temporals.createNow(), 'dd/MM/yyyy HH:mm')}">26/08/2025 15:30</span></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error Message -->
+        <div th:if="${error}" class="no-print bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-exclamation-triangle text-red-600"></i>
+                </div>
+                <div class="ml-3">
+                    <p th:text="${error}" class="text-sm font-medium text-red-800">Mensaje de error</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Report Content -->
+        <div class="print-section mb-6">
+            <h2 class="print-subtitle text-base font-semibold text-gray-900 mb-3">DESCRIPCIÓN DEL SERVICIO</h2>
+            <div class="print-content bg-gray-50 p-3 rounded-lg border">
+                <p class="text-sm text-gray-800 whitespace-pre-line leading-relaxed" th:text="${reporte.descripcion}">Descripción detallada del servicio realizado...</p>
+            </div>
+        </div>
+
+        <!-- Report Details Grid -->
+        <div class="print-section mb-6">
+            <h2 class="print-subtitle text-base font-semibold text-gray-900 mb-3">DETALLES DEL TRABAJO</h2>
+            
+            <div class="print-grid grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <!-- What I Found -->
+                <div>
+                    <h3 class="text-sm font-medium text-gray-800 mb-2 flex items-center">
+                        <i class="fas fa-search text-gray-600 mr-2 no-print text-xs"></i>
+                        Estado Inicial (Lo que encontré)
+                    </h3>
+                    <div class="bg-gray-50 p-3 rounded-lg border border-gray-200">
+                        <div th:if="${reporte.encontre != null and !#strings.isEmpty(reporte.encontre)}" 
+                             class="print-content text-xs text-gray-800 whitespace-pre-line leading-relaxed" 
+                             th:text="${reporte.encontre}">
+                            Descripción del estado inicial del equipo...
+                        </div>
+                        <div th:if="${reporte.encontre == null or #strings.isEmpty(reporte.encontre)}" 
+                             class="text-xs text-gray-500 italic">
+                            No se registró información sobre el estado inicial
+                        </div>
+                    </div>
+                </div>
+
+                <!-- What I Left -->
+                <div>
+                    <h3 class="text-sm font-medium text-gray-800 mb-2 flex items-center">
+                        <i class="fas fa-wrench text-gray-600 mr-2 no-print text-xs"></i>
+                        Estado Final (Lo que dejé)
+                    </h3>
+                    <div class="bg-gray-50 p-3 rounded-lg border border-gray-200">
+                        <div th:if="${reporte.deje != null and !#strings.isEmpty(reporte.deje)}" 
+                             class="print-content text-xs text-gray-800 whitespace-pre-line leading-relaxed" 
+                             th:text="${reporte.deje}">
+                            Descripción del trabajo realizado y estado final...
+                        </div>
+                        <div th:if="${reporte.deje == null or #strings.isEmpty(reporte.deje)}" 
+                             class="text-xs text-gray-500 italic">
+                            No se registró información sobre el trabajo realizado
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Additional Notes -->
+        <div class="print-section mb-6">
+            <h2 class="print-subtitle text-base font-semibold text-gray-900 mb-3">OBSERVACIONES Y NOTAS ADICIONALES</h2>
+            <div class="bg-gray-50 p-3 rounded-lg border border-gray-200">
+                <div th:if="${reporte.misNotas != null and !#strings.isEmpty(reporte.misNotas)}" 
+                     class="print-content text-xs text-gray-800 whitespace-pre-line leading-relaxed" 
+                     th:text="${reporte.misNotas}">
+                    Notas adicionales del técnico...
+                </div>
+                <div th:if="${reporte.misNotas == null or #strings.isEmpty(reporte.misNotas)}" 
+                     class="text-xs text-gray-500 italic">
+                    No se registraron observaciones adicionales
+                </div>
+            </div>
+        </div>
+
+        <!-- Related Expenses (if any) -->
+        <div th:if="${reporte.misGastos != null and !#lists.isEmpty(reporte.misGastos)}" class="print-section mb-6">
+            <h2 class="print-subtitle text-base font-semibold text-gray-900 mb-3">GASTOS DEL SERVICIO</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full border border-gray-300">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b">Tipo</th>
+                            <th class="px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b">Descripción</th>
+                            <th class="px-3 py-2 text-right text-xs font-semibold text-gray-700 border-b">Costo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="gasto : ${reporte.misGastos}" class="border-b">
+                            <td class="px-3 py-2 text-xs text-gray-900">
+                                <span th:text="${gasto.tipoGasto.displayName}">Tipo</span>
+                                <span th:if="${gasto.nombrePieza != null and !#strings.isEmpty(gasto.nombrePieza)}" 
+                                      class="block text-xs text-gray-600 italic" 
+                                      th:text="${gasto.nombrePieza}">Nombre específico</span>
+                            </td>
+                            <td class="px-3 py-2 text-xs text-gray-900" th:text="${gasto.descripcion ?: 'Sin descripción'}">Descripción del gasto</td>
+                            <td class="px-3 py-2 text-xs text-gray-900 text-right font-medium" th:text="'$' + ${#numbers.formatDecimal(gasto.costo, 1, 2)}">$100.00</td>
+                        </tr>
+                    </tbody>
+                    <tfoot class="bg-gray-100">
+                        <tr>
+                            <td colspan="2" class="px-3 py-2 text-xs font-bold text-gray-900 border-t">TOTAL GASTOS</td>
+                            <td class="px-3 py-2 text-xs font-bold text-gray-900 text-right border-t" th:text="'$' + ${#numbers.formatDecimal(#aggregates.sum(reporte.misGastos.![costo]), 1, 2)}">$100.00</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <!-- Reference Information (Compact) -->
+        <div class="print-section border-t pt-4 mt-6">
+            <h2 class="print-subtitle text-base font-semibold text-gray-700 mb-3">INFORMACIÓN DE REFERENCIA</h2>
+            <div class="print-grid grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                <div class="print-info-item">
+                    <div class="print-info-label text-gray-600">Fecha del Reporte:</div>
+                    <div class="print-info-value font-medium" th:text="${reporte.fecha != null ? #temporals.format(reporte.fecha, 'dd/MM/yyyy HH:mm') : 'N/A'}">26/08/2025 12:47</div>
+                </div>
+                
+                <div class="print-info-item" th:if="${reporte.cita != null}">
+                    <div class="print-info-label text-gray-600">Cita:</div>
+                    <div class="print-info-value font-medium" th:text="'#' + ${reporte.cita.codigoCita}">Cita #1</div>
+                    <div th:if="${reporte.cita.tecnico != null}" class="text-xs text-gray-500" th:text="'Técnico: ' + ${reporte.cita.tecnico.nombre}">Técnico: Juan Pérez</div>
+                </div>
+                
+                <div class="print-info-item" th:if="${reporte.solicitud != null}">
+                    <div class="print-info-label text-gray-600">Solicitud:</div>
+                    <div class="print-info-value font-medium" th:text="'#' + ${reporte.solicitud.codigoSolicitud}">Solicitud #1</div>
+                </div>
+                
+                <div class="print-info-item" th:if="${reporte.equipoMedico != null}">
+                    <div class="print-info-label text-gray-600">Equipo:</div>
+                    <div class="print-info-value font-medium" th:text="${reporte.equipoMedico.serviceCode}">ABC123</div>
+                    <div class="text-xs text-gray-500">
+                        <div th:text="${reporte.equipoMedico.tipo != null ? reporte.equipoMedico.tipo.nombre : 'N/A'}">Tomógrafo</div>
+                        <div th:text="${reporte.equipoMedico.modelo}">Modelo X</div>
+                    </div>
+                </div>
+                
+                <div class="print-info-item" th:if="${reporte.cita != null and reporte.cita.solicitud != null and reporte.cita.solicitud.cliente != null}">
+                    <div class="print-info-label text-gray-600">Cliente:</div>
+                    <div class="print-info-value font-medium text-xs" th:text="${reporte.cita.solicitud.cliente.nombre}">Dr. Director</div>
+                    <div th:if="${reporte.cita.solicitud.cliente.miCentroMedico != null}" class="text-xs text-gray-500" th:text="${reporte.cita.solicitud.cliente.miCentroMedico.nombre}">Hospital Pediátrico</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Signature Section for Print -->
+        <div class="print-section mt-8 pt-6 border-t">
+            <div class="grid grid-cols-2 gap-8">
+                <div class="text-center">
+                    <div class="border-t border-gray-400 pt-2 mt-12">
+                        <p class="text-xs font-medium">Técnico Responsable</p>
+                        <p class="text-xs text-gray-600" th:if="${reporte.cita != null and reporte.cita.tecnico != null}" th:text="${reporte.cita.tecnico.nombre}">Nombre del Técnico</p>
+                    </div>
+                </div>
+                <div class="text-center">
+                    <div class="border-t border-gray-400 pt-2 mt-12">
+                        <p class="text-xs font-medium">Cliente/Responsable</p>
+                        <p class="text-xs text-gray-600">Firma y Fecha</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+
+</body>
+</html>

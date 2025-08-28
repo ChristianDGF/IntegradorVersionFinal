@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/Tnavigation :: commonHead('Mis Solicitudes')}"></head>
+<body class="bg-gray-50 font-sans antialiased">
+<div class="flex min-h-screen">
+    <!-- Sidebar -->
+    <div th:replace="~{fragments/Cnavigation :: sidebar('solicitudes', ${usuario})}"></div>
+
+    <!-- Main -->
+    <main class="flex-1 p-6">
+        <!-- Header + Acción -->
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h1 class="text-2xl font-semibold text-gray-800">Mis Solicitudes</h1>
+                <p class="text-sm text-gray-500">Listado de solicitudes asociadas a tu cuenta</p>
+            </div>
+            <button id="btnAbrirModal"
+                    class="inline-flex items-center px-4 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                Nueva solicitud
+            </button>
+        </div>
+
+        <!-- Alertas -->
+        <div th:if="${ok}" class="mb-4 p-3 rounded-lg bg-green-100 text-green-800" th:text="${ok}"></div>
+
+        <!-- Grid de tarjetas -->
+        <div th:each="sol : ${solicitudesPage.content}"
+             class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 hover:shadow-md transition">
+
+            <!-- Encabezado: Código (izquierda) + Estado (derecha) -->
+            <div class="flex items-start justify-between">
+                <div>
+                    <div class="text-xs uppercase tracking-wide text-gray-500">Código</div>
+                    <h2 class="text-lg font-semibold text-gray-800" th:text="|#${sol.codigoSolicitud}|">#000</h2>
+                </div>
+
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
+                      th:classappend="${sol.estado}=='Pendiente' ? 'bg-yellow-100 text-yellow-800' :
+                          (${sol.estado}=='En Proceso' ? 'bg-blue-100 text-blue-800' :
+                          'bg-green-100 text-green-800')"
+                      th:text="${sol.estado}">Pendiente</span>
+            </div>
+
+            <!-- Descripción debajo del código -->
+            <p class="mt-3 text-sm text-gray-700" th:text="${sol.descripcion}">Descripción de la solicitud…</p>
+
+            <!-- Fecha de creación -->
+            <div class="mt-4 text-sm text-gray-500">
+                <span class="font-medium text-gray-600">Creada:</span>
+                <span th:text="${sol.fechaCreacion != null ? #temporals.format(sol.fechaCreacion, 'dd/MM/yyyy HH:mm') : '—'}">—</span>
+            </div>
+
+            <!-- Cita más reciente -->
+            <!-- Próxima cita -->
+            <div class="mt-4 p-3 rounded-xl bg-gray-50 border border-gray-100"
+                 th:with="proxima=${proximasCitas[sol.codigoSolicitud]}">
+
+                <div class="text-xs uppercase tracking-wide text-gray-500 mb-1">
+                    Próxima cita
+                </div>
+
+                <!-- Si hay próxima cita -->
+                <div th:if="${proxima != null}">
+                    <div class="text-sm text-gray-700">
+                        <span class="font-medium">Fecha:</span>
+                        <span th:text="${#temporals.format(proxima.fecha, 'dd/MM/yyyy')}">--/--/----</span>
+                        &nbsp;·&nbsp;
+                        <span class="font-medium">Hora:</span>
+                        <span th:text="${#temporals.format(proxima.fecha, 'HH:mm')}">--:--</span>
+                    </div>
+
+                    <div class="mt-3 flex justify-end gap-2">
+                        <!-- Botón Aceptar (solo si está Pendiente) -->
+                        <form th:if="${proxima.estado != null and #strings.equalsIgnoreCase(proxima.estado, 'Pendiente')}"
+                              th:action="@{'/clt/citas/' + ${proxima.codigoCita} + '/aceptar'}"
+                              method="post">
+                            <input type="hidden" th:name="${_csrf?.parameterName}" th:value="${_csrf?.token}"/>
+                            <button type="submit"
+                                    class="inline-flex items-center px-3 py-2 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition">
+                                Aceptar cita
+                            </button>
+                        </form>
+
+                        <!-- Estado visual -->
+                        <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium"
+                              th:classappend="${proxima.estado}=='Aceptada' ? 'bg-green-100 text-green-800' :
+                                  (${proxima.estado}=='Pendiente' ? 'bg-yellow-100 text-yellow-800' : 'bg-blue-100 text-blue-800')"
+                              th:text="${proxima.estado} ?: '—'">—</span>
+                    </div>
+                </div>
+
+                <!-- Si no hay próxima cita -->
+                <div th:unless="${proxima != null}" class="text-sm text-gray-500">
+                    Sin cita programada.
+                </div>
+            </div>
+        </div>
+
+
+
+        <!-- Paginación -->
+        <div class="mt-8 flex items-center justify-center space-x-2">
+            <a th:if="${!solicitudesPage.first}"
+               th:href="@{/clt(page=${solicitudesPage.number - 1}, size=${solicitudesPage.size})}"
+               class="px-3 py-1 rounded-lg border bg-white hover:bg-gray-50">Anterior</a>
+
+            <span class="px-3 py-1 text-sm text-gray-600">
+                Página <span th:text="${solicitudesPage.number + 1}">1</span> de
+                <span th:text="${solicitudesPage.totalPages}">1</span>
+            </span>
+
+            <a th:if="${!solicitudesPage.last}"
+               th:href="@{/clt(page=${solicitudesPage.number + 1}, size=${solicitudesPage.size})}"
+               class="px-3 py-1 rounded-lg border bg-white hover:bg-gray-50">Siguiente</a>
+        </div>
+    </main>
+</div>
+
+<!-- Modal: Nueva solicitud -->
+<div id="modalNuevaSolicitud"
+     class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white shadow-xl">
+        <div class="flex items-center justify-between p-4 border-b">
+            <h3 class="text-lg font-semibold text-gray-800">Crear nueva solicitud</h3>
+            <button id="btnCerrarModal" class="text-gray-500 hover:text-gray-700">&times;</button>
+        </div>
+
+        <form th:action="@{/clt/solicitudes}" method="post" class="p-4 space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Descripción</label>
+                <textarea name="descripcion" rows="4"
+                          class="mt-1 w-full rounded-lg border-gray-300"
+                          placeholder="Describe tu solicitud con el mayor detalle posible"
+                          required></textarea>
+            </div>
+
+            <!-- Si tu entidad tiene prioridad, tipo, etc., agrégalos aquí -->
+
+            <div class="flex items-center justify-end space-x-2 pt-2 border-t">
+                <button type="button" id="btnCancelarModal"
+                        class="px-4 py-2 rounded-lg border bg-white hover:bg-gray-50">
+                    Cancelar
+                </button>
+                <button type="submit"
+                        class="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700">
+                    Crear
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const modal = document.getElementById('modalNuevaSolicitud');
+    const abrir = document.getElementById('btnAbrirModal');
+    const cerrar = document.getElementById('btnCerrarModal');
+    const cancelar = document.getElementById('btnCancelarModal');
+
+    const abrirModal = () => modal.classList.remove('hidden');
+    const cerrarModal = () => modal.classList.add('hidden');
+
+    abrir?.addEventListener('click', abrirModal);
+    cerrar?.addEventListener('click', cerrarModal);
+    cancelar?.addEventListener('click', cerrarModal);
+
+    // Cierra al hacer click en overlay oscuro
+    modal?.addEventListener('click', (e) => {
+        if (e.target === modal) cerrarModal();
+    });
+</script>
+</body>
+</html>

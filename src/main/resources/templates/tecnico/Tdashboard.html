@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/Tnavigation :: commonHead('Dashboard Técnico')}"></head>
+<body class="bg-gray-50 font-sans antialiased">
+<div class="flex h-screen">
+    <!-- Sidebar Navigation Component -->
+    <div th:replace="~{fragments/Tnavigation :: sidebar('dashboard')}"></div>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 overflow-y-auto p-5">
+        <div class="max-w-7xl mx-auto">
+            <!-- Header -->
+            <div class="mb-6">
+                <h1 class="text-3xl font-bold text-gray-800">Bienvenido, <span th:text="${usuario.nombre}">Técnico</span></h1>
+            </div>
+
+            <!-- 1. Tarjeta Principal: Próxima Cita -->
+            <div class="bg-indigo-500 rounded-xl shadow border  p-6 mb-6 text-white">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-bold flex items-center">
+                        <i class="fas fa-clock mr-3"></i>
+                        <span th:if="${proximaCita != null && proximaCita.esAhora}">Próxima Cita: Ahora</span>
+                        <span th:unless="${proximaCita != null && proximaCita.esAhora}"
+                              th:text="${proximaCita != null ? 'Próxima Cita: ' + proximaCita.hora : 'Sin citas pendientes'}">
+                            Próxima Cita: 11:30 AM
+                        </span>
+                    </h2>
+                    <div th:if="${proximaCita != null}" class="bg-white bg-opacity-20 rounded-lg px-4 py-2">
+                        <span class="text-sm">ID: </span>
+                        <span class="font-mono font-bold" th:text="${proximaCita?.idSolicitud}">SOL-2024-0815</span>
+                    </div>
+                </div>
+
+                <div th:if="${proximaCita != null}" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <div class="mb-4">
+                            <p class="text-blue-100 text-sm uppercase tracking-wide mb-1">Cliente</p>
+                            <p class="text-xl font-semibold" th:text="${proximaCita.nombreCliente}">Empresa ABC S.A.</p>
+                        </div>
+
+                        <div class="mb-4">
+                            <p class="text-blue-100 text-sm uppercase tracking-wide mb-1">Nombre del Centro Medico</p>
+                            <p class="text-lg mb-2" th:text="${proximaCita.getNombreCentroMedico()}">Av. Principal 123, Piso 4</p>
+                            <a th:href="${'https://www.google.com/maps/search/?api=1&query=' + proximaCita.coordenadas}"
+                               target="_blank"
+                               class="inline-flex items-center bg-white text-indigo-500 px-4 py-2 rounded-lg font-semibold hover:bg-blue-50 transition-colors">
+                                <i class="fas fa-map-marker-alt mr-2"></i>
+                                Abrir en Mapas
+                            </a>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="mb-4">
+                            <p class="text-blue-100 text-sm uppercase tracking-wide mb-1">Descripción de la Solicitud</p>
+                            <p class="text-lg" th:text="${proximaCita.motivoSolicitud}">Equipo de A/C no enfría correctamente</p>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row gap-3 mt-6">
+                            <a th:href="@{/solicitud/visualizar/{id}(id=${proximaCita.idSolicitud})}"
+                               class="flex-1 bg-white text-indigo-500 px-6 py-3 rounded-lg font-semibold text-center hover:bg-blue-50 transition-colors">
+                                <i class="fas fa-clipboard-list mr-2"></i>
+                                Ver Solicitud
+                            </a>
+                            <button th:onclick="'iniciarCita(' + ${proximaCita.id} + ')'"
+                                    class="flex-1 bg-green-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-green-600 transition-colors">
+                                <i class="fas fa-play mr-2"></i>
+                                Iniciar Cita / Check-in
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div th:unless="${proximaCita != null}" class="text-center py-8">
+                    <i class="fas fa-calendar-check text-6xl text-blue-200 mb-4"></i>
+                    <p class="text-xl">No tienes citas programadas en este momento</p>
+                </div>
+            </div>
+
+            <!-- 2. Tarjeta Secundaria: Citas de Hoy -->
+            <div class="bg-white rounded-xl shadow border  p-6 mb-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-calendar-day mr-3 text-blue-600"></i>
+                    Tus Citas para Hoy
+                </h3>
+
+                <div th:if="${citasHoy != null && !citasHoy.isEmpty()}" class="space-y-3">
+                    <div th:each="cita : ${citasHoy}"
+                         class="border border-gray-200 rounded-lg p-4 hover:border-blue-300 hover:shadow-md transition-all">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-4">
+                                <div class="text-center">
+                                    <p class="text-2xl font-bold text-gray-700" th:text="${cita.hora}">1:30 PM</p>
+                                </div>
+                                <div class="border-l border-gray-300 pl-4">
+                                    <p class="font-semibold text-gray-800" th:text="${cita.nombreCliente}">Cliente XYZ</p>
+                                    <p class="text-sm text-gray-600" th:text="${cita.motivoBreve}">Mantenimiento preventivo</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <!-- Botón de ubicación -->
+                                <a th:href="${'https://www.google.com/maps/search/?api=1&query=' + cita.coordenadas}"
+                                   target="_blank"
+                                   title="Ver ubicación en el mapa"
+                                   class="inline-flex items-center justify-center w-10 h-10 bg-blue-100 text-blue-600 rounded-lg hover:bg-blue-200 transition-colors">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                </a>
+                                
+                                <!-- Botón de ver cita -->
+                                <a th:href="@{/solicitud/visualizar/{id}(id=${cita.idSolicitud})}"
+                                   title="Ver detalles de la cita"
+                                   class="inline-flex items-center justify-center w-10 h-10 bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 transition-colors">
+                                    <i class="fas fa-clipboard-list"></i>
+                                </a>
+                                
+                                <!-- Estado de la cita -->
+                                <span th:if="${cita.estado == 'PENDIENTE'}"
+                                      class="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm font-medium">
+                                    <i class="fas fa-clock mr-1"></i> Pendiente
+                                </span>
+                                <span th:if="${cita.estado == 'EN_PROGRESO'}"
+                                      class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">
+                                    <i class="fas fa-wrench mr-1"></i> En Progreso
+                                </span>
+                                <span th:if="${cita.estado == 'COMPLETADA'}"
+                                      class="px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm font-medium">
+                                    <i class="fas fa-check mr-1"></i> Completada
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div th:if="${citasHoy == null || citasHoy.isEmpty()}" class="text-center py-8 text-gray-500">
+                    <i class="fas fa-calendar-times text-4xl mb-3"></i>
+                    <p>No hay más citas programadas para hoy</p>
+                </div>
+            </div>
+
+            <!-- 3. Tarjeta de Acciones Rápidas -->
+            <div class="grid grid-cols-1 md:grid-cols gap-4 mb-6">
+                <!-- Buscar Historial
+                <div class="bg-white rounded-xl shadow border  p-6 hover:shadow border transition-shadow border ">
+                    <div class="text-center">
+                        <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-search text-purple-600 text-2xl"></i>
+                        </div>
+                        <h4 class="font-semibold text-gray-800 mb-2">Buscar Historial</h4>
+                        <p class="text-sm text-gray-600 mb-4">Encuentra equipos o solicitudes rápidamente</p>
+                        <button onclick="mostrarBusqueda()"
+                                class="w-full bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors">
+                            <i class="fas fa-search mr-2"></i> Buscar
+                        </button>
+                    </div>
+                </div>-->
+
+                <!-- Ver Agenda Completa -->
+                <div class="bg-white rounded-xl shadow border  p-6 hover:shadow border transition-shadow border ">
+                    <div class="text-center">
+                        <div class="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-calendar-alt text-indigo-500 text-2xl"></i>
+                        </div>
+                        <h4 class="font-semibold text-gray-800 mb-2">Mi Agenda Completa</h4>
+                        <p class="text-sm text-gray-600 mb-4">Vista semanal y mensual de tus citas</p>
+                        <a href="/tecnico/agenda"
+                           class="block w-full bg-indigo-500 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-center">
+                            <i class="fas fa-calendar mr-2"></i> Ver Agenda
+                        </a>
+                    </div>
+                </div>
+                
+
+            <!-- 4. Widget de Notificaciones/Alertas
+            <div class="bg-white rounded-xl shadow border  p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-bell mr-3 text-yellow-500"></i>
+                    Alertas
+                </h3>
+
+                <div th:if="${alertas != null && !alertas.isEmpty()}" class="space-y-3">
+                    <div th:each="alerta : ${alertas}" 
+                         th:classappend="${alerta.tipo == 'ERROR' ? 'border-red-200 bg-red-50' : 
+                                         (alerta.tipo == 'WARNING' ? 'border-yellow-200 bg-yellow-50' : 
+                                         'border-blue-200 bg-blue-50')}"
+                         class="border rounded-lg p-4">
+                        <div class="flex items-start">
+                            <i th:class="${alerta.tipo == 'ERROR' ? 'fas fa-exclamation-circle text-red-500' : 
+                                         (alerta.tipo == 'WARNING' ? 'fas fa-exclamation-triangle text-yellow-500' : 
+                                         'fas fa-info-circle text-blue-500')}"
+                               class="mr-3 mt-0.5"></i>
+                            <div class="flex-1">
+                                <p class="text-gray-800" th:text="${alerta.mensaje}">La cita SOL-2024-0812 ha sido cancelada.</p>
+                                <p class="text-sm text-gray-500 mt-1" th:text="${alerta.fecha}">Hace 5 minutos</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div th:if="${alertas == null || alertas.isEmpty()}" class="text-center py-6 text-gray-500">
+                    <i class="fas fa-check-circle text-4xl text-green-400 mb-3"></i>
+                    <p>No hay alertas pendientes</p>
+                </div>
+            </div>-->
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Búsqueda -->
+<div id="modalBusqueda" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+    <div class="bg-white rounded-xl shadow border -2xl p-6 w-full max-w-2xl mx-4">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-xl font-bold text-gray-800">Buscar en el Sistema</h3>
+            <button onclick="cerrarBusqueda()" class="text-gray-500 hover:text-gray-700">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <div class="mb-4">
+            <input type="text" 
+                   id="campoBusqueda" 
+                   placeholder="Buscar por número de serie, ID de solicitud, nombre de cliente..."
+                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+        </div>
+        
+        <div class="flex justify-end space-x-3">
+            <button onclick="cerrarBusqueda()" 
+                    class="px-4 py-2 text-gray-600 hover:text-gray-800">
+                Cancelar
+            </button>
+            <button onclick="realizarBusqueda()" 
+                    class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                <i class="fas fa-search mr-2"></i> Buscar
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function iniciarCita(citaId) {
+        if (confirm('¿Confirmar que has llegado al lugar y deseas iniciar la cita?')) {
+            fetch(`/api/tecnico/cita/${citaId}/iniciar`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]').content
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    window.location.href = `/tecnico/cita/${citaId}/trabajar`;
+                } else {
+                    alert('Error al iniciar la cita: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error al iniciar la cita');
+            });
+        }
+    }
+
+    function mostrarBusqueda() {
+        document.getElementById('modalBusqueda').classList.remove('hidden');
+        document.getElementById('campoBusqueda').focus();
+    }
+
+    function cerrarBusqueda() {
+        document.getElementById('modalBusqueda').classList.add('hidden');
+        document.getElementById('campoBusqueda').value = '';
+    }
+
+    function realizarBusqueda() {
+        const termino = document.getElementById('campoBusqueda').value.trim();
+        if (termino) {
+            window.location.href = `/tecnico/buscar?q=${encodeURIComponent(termino)}`;
+        }
+    }
+
+    // Permitir búsqueda con Enter
+    document.getElementById('campoBusqueda')?.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            realizarBusqueda();
+        }
+    });
+
+    // Cerrar modal al hacer clic fuera
+    document.getElementById('modalBusqueda')?.addEventListener('click', function(e) {
+        if (e.target === this) {
+            cerrarBusqueda();
+        }
+    });
+
+    // Auto-actualizar cada 5 minutos
+    setInterval(function() {
+        location.reload();
+    }, 300000);
+</script>
+
+</body>
+</html>

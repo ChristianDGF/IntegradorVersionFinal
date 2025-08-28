@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="fragments/navigation :: commonHead('Gestión de Centros Médicos')"></head>
+<body class="bg-gray-50 font-sans">
+<div class="flex h-screen">
+    <!-- Sidebar Navigation Component -->
+    <div th:replace="fragments/navigation :: sidebar('centros-medicos')"></div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <!-- Header -->
+        <div class="bg-white border-b border-gray-200 px-4 lg:px-6 py-6" style="height: 6.5rem;">
+            <div class="flex items-center h-full">
+                <div>
+                    <h2 class="text-xl lg:text-2xl font-bold text-gray-800">Gestión de Centros Médicos</h2>
+                    <p class="text-gray-600 mt-1 text-sm lg:text-base">Administra los centros médicos del sistema</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Content Area -->
+        <div class="p-6 overflow-auto flex-1">
+            <!-- Controls Toolbar -->
+            <div class="bg-white rounded-lg border border-gray-200 p-4 mb-6">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
+                    <!-- Left side - Search -->
+                    <div class="flex items-center">
+                        <!-- Search Bar -->
+                        <div class="relative">
+                            <input type="text" placeholder="Buscar centros médicos por nombre, RNC o ubicación..."
+                                   class="pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent w-full sm:w-96 text-sm">
+                            <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        </div>
+                    </div>
+
+                    <!-- Right side - Actions -->
+                    <div class="flex items-center space-x-3">
+                        <!-- Filter Dropdown -->
+                        <div class="relative">
+                            <button id="filterDropdown"
+                                    class="flex items-center space-x-2 px-4 py-2.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-sm">
+                                <i class="fas fa-filter text-gray-500"></i>
+                                <span class="text-gray-700">Filtros</span>
+                                <i class="fas fa-chevron-down text-gray-400 text-xs"></i>
+                            </button>
+
+                            <!-- Dropdown Content -->
+                            <div id="filterDropdownContent"
+                                 class="hidden absolute right-0 mt-2 w-72 bg-white rounded-lg border border-gray-200 shadow-lg z-50">
+                                <div class="p-4">
+                                    <h3 class="text-sm font-semibold text-gray-800 mb-3">Filtrar Centros Médicos</h3>
+
+                                    <!-- Tipo Filter -->
+                                    <div class="mb-4">
+                                        <label class="block text-xs font-medium text-gray-700 mb-2">Tipo de
+                                            Centro</label>
+                                        <select class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                                            <option value="">Todos los tipos</option>
+                                            <option value="hospital">Hospital</option>
+                                            <option value="clinica">Clínica</option>
+                                            <option value="consultorio">Consultorio</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- Date Range Filter -->
+                                    <div class="mb-4">
+                                        <label class="block text-xs font-medium text-gray-700 mb-2">Fecha de
+                                            Registro</label>
+                                        <div class="grid grid-cols-2 gap-2">
+                                            <input type="date"
+                                                   class="px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                                            <input type="date"
+                                                   class="px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                                        </div>
+                                    </div>
+
+                                    <!-- Filter Actions -->
+                                    <div class="flex items-center justify-between pt-3 border-t border-gray-200">
+                                        <button class="px-3 py-1.5 text-xs text-gray-600 hover:text-gray-800 transition-colors">
+                                            Limpiar
+                                        </button>
+                                        <button class="px-4 py-1.5 bg-primary text-white text-xs rounded-lg hover:bg-blue-700 transition-colors">
+                                            Aplicar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="openModal()"
+                                class="bg-primary hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg flex items-center space-x-2 transition-colors text-sm font-medium">
+                            <i class="fas fa-plus"></i>
+                            <span>Nuevo Centro</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 gap-6 mb-8">
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 max-w-sm">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Total Centros</p>
+                            <p class="text-2xl font-bold text-gray-900" th:text="${#lists.size(centrosMedicos)}">0</p>
+                        </div>
+                        <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-hospital text-blue-600 text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="p-6 border-b border-gray-100">
+                    <h3 class="text-lg font-semibold text-gray-800">Lista de Centros Médicos</h3>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Centro Médico
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                RNC
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Contacto
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Ubicación
+                            </th>
+                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Acciones
+                            </th>
+                        </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                        <tr th:each="centro : ${centrosMedicos}" class="hover:bg-gray-50 transition-colors">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <div class="w-10 h-10 bg-gradient-to-r from-green-500 to-blue-500 rounded-full flex items-center justify-center text-white font-semibold text-sm"
+                                         th:text="${#strings.substring(centro.nombre, 0, 2).toUpperCase()}">CM
+                                    </div>
+                                    <div class="ml-4">
+                                        <div class="text-sm font-medium text-gray-900" th:text="${centro.nombre}">Centro
+                                            Médico ABC
+                                        </div>
+                                        <div class="text-sm text-gray-500" th:text="'Código: ' + ${centro.codigo}">
+                                            Código: 001
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-900" th:text="${centro.rnc}">131-23456789-1</div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-900" th:text="${centro.telefono}">+1 (809) 555-0000</div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-900" th:text="${centro.direccion}">Santo Domingo, DN</div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <div class="flex items-center justify-end space-x-2">
+                                    <a th:href="@{/centro-medico/visualizar/{id}(id=${centro.codigo})}"
+                                       class="text-blue-600 hover:text-blue-900 p-2 hover:bg-blue-50 rounded-lg transition-colors"
+                                       title="Ver detalles del centro médico">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <button class="text-green-600 hover:text-green-900 p-2 hover:bg-green-50 rounded-lg transition-colors btn-edit"
+                                            th:data-id="${centro.codigo}"
+                                            th:data-nombre="${centro.nombre}"
+                                            th:data-rnc="${centro.rnc}"
+                                            th:data-telefono="${centro.telefono}"
+                                            th:data-direccion="${centro.direccion}"
+                                            th:data-coordenadas="${centro.coordenadas}"
+                                            title="Editar centro médico">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn-delete text-red-600 hover:text-red-900 p-2 hover:bg-red-50 rounded-lg transition-colors"
+                                        th:data-object-id="${centro.codigo}"
+                                        th:data-object-nombre="${centro.nombre}"
+                                        title="Eliminar centro médico">
+                                    <i class="fas fa-trash"></i>
+                                    </button>
+                                    <a th:href="@{/centros/{centroId}/equipos(centroId=${centro.codigo})}"
+                                       class="text-indigo-600 hover:text-indigo-900 p-2 hover:bg-indigo-50 rounded-lg transition-colors"
+                                       title="Ver equipos médicos">
+                                        <i class="fas fa-stethoscope"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(centrosMedicos)}">
+                            <td colspan="5" class="px-6 py-8 text-center">
+                                <div class="text-gray-500">
+                                    <i class="fas fa-hospital text-4xl mb-4"></i>
+                                    <p class="text-lg font-medium">No hay centros médicos registrados</p>
+                                    <p class="mt-1">Comienza agregando tu primer centro médico al sistema</p>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div id="centroModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-screen overflow-y-auto">
+            <form th:action="@{/centros-medicos/crear}" th:object="${nuevoCentroMedico}" method="post">
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-gray-900">Nuevo Centro Médico</h3>
+                        <button type="button" onclick="closeModal()"
+                                class="text-gray-400 hover:text-gray-600 transition-colors">
+                            <i class="fas fa-times text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-6 space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Nombre del Centro</label>
+                            <input type="text" th:field="*{nombre}"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                   placeholder="Nombre del centro médico" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">RNC</label>
+                            <input type="text" th:field="*{rnc}" id="rnc"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                   placeholder="000-00000000-0" required>
+                        </div>
+                    </div>
+
+                                        <!-- Campo de teléfono -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Teléfono</label>
+                        <input type="text" th:field="*{telefono}" id="telefono"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                               placeholder="(000) 000-0000" required>
+                    </div>
+
+                    <!-- Sección de Ubicación y Mapa -->
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-lg font-medium text-gray-800">Ubicación del Centro Médico</h4>
+                            <div class="flex items-center space-x-2 text-xs">
+                                <span th:if="${useOpenStreetMapOnly}" class="px-2 py-1 bg-blue-100 text-blue-800 rounded-full">
+                                    <i class="fas fa-map"></i> OpenStreetMap
+                                </span>
+                                <span th:unless="${useOpenStreetMapOnly}" class="px-2 py-1 bg-green-100 text-green-800 rounded-full">
+                                    <i class="fas fa-map-marked-alt"></i> Google Maps
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Buscador/Dirección unificado -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                <i class="fas fa-map-marker-alt text-red-500"></i>
+                                Buscar y Seleccionar Ubicación
+                            </label>
+                            <div class="flex space-x-2">
+                                <div class="relative flex-1">
+                                    <input type="text" th:field="*{direccion}" id="direccion"
+                                           class="w-full pl-10 pr-10 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                                           placeholder="Buscar ubicación aquí (ej: Hospital Nacional, Av. Independencia...)" required>
+                                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                    <button type="button" onclick="clearSearch()" id="clearSearchBtn"
+                                            class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 hidden">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                                <button type="button" onclick="searchLocationFromInput()" id="searchLocationBtn"
+                                        class="px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-2">
+                                    <i class="fas fa-search"></i>
+                                    <span>Buscar</span>
+                                </button>
+
+                            </div>
+                            <p class="text-xs text-gray-500 mt-1">
+                                <i class="fas fa-lightbulb text-yellow-500"></i>
+                                Escriba una ubicación para buscar múltiples coincidencias. Haga clic en el mapa para seleccionar la ubicación exacta.
+                            </p>
+                        </div>
+
+                        <!-- Mapa interactivo -->
+                        <div>
+                            <div id="map" style="height: 350px;" class="border border-gray-300 rounded-lg shadow-sm"></div>
+                            <p class="text-xs text-gray-500 mt-2 bg-gray-50 p-2 rounded">
+                                <i class="fas fa-hand-pointer text-blue-500"></i>
+                                <strong>Instrucciones:</strong> Haga clic en el mapa o arrastre el marcador para seleccionar la ubicación exacta.
+                                <span th:if="${useOpenStreetMapOnly}">
+                                    <br><i class="fas fa-info-circle text-blue-500"></i>
+                                    <strong>Nota:</strong> Usando mapa gratuito de OpenStreetMap. Para mayor precisión, configure Google Maps.
+                                </span>
+                            </p>
+                        </div>
+
+                        <!-- Coordenadas GPS -->
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                <i class="fas fa-crosshairs text-blue-500"></i>
+                                Coordenadas GPS (se actualizan automáticamente)
+                            </label>
+                                                        <input type="text" th:field="*{coordenadas}" id="coordenadas"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                                   placeholder="19.4361409,-70.6610997" 
+                                   inputmode="decimal"
+                                   title="Formato: latitud,longitud (ej: 19.4361409,-70.6610997)"
+                                   autocomplete="off"
+                                   spellcheck="false">
+                            <p class="text-xs text-gray-500 mt-1">
+                                <i class="fas fa-info-circle text-blue-500"></i>
+                                Las coordenadas se actualizan automáticamente al hacer clic en el mapa. También puede editarlas manualmente usando el formato: latitud,longitud (ej: 19.4361409,-70.6610997).
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-6 border-t border-gray-200 bg-gray-50 rounded-b-xl">
+                    <div class="flex items-center justify-end space-x-3">
+                        <button type="button" onclick="closeModal()"
+                                class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                            Cancelar
+                        </button>
+                        <button type="submit"
+                                class="px-4 py-2 text-sm font-medium text-white bg-primary border border-transparent rounded-lg hover:bg-blue-700 transition-colors">
+                            <i class="fas fa-plus mr-2"></i>Crear Centro Médico
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Confirmación de Eliminación -->
+<div id="deleteModal"
+     class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50 transition-opacity duration-200 ease-out opacity-0">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div id="deleteModalContent"
+             class="bg-white rounded-xl shadow-xl max-w-md w-full transform transition-all duration-200 ease-out opacity-0 scale-95">
+            <div class="p-6">
+                <div class="flex items-center justify-center w-12 h-12 mx-auto bg-red-100 rounded-full">
+                    <i class="fas fa-exclamation-triangle text-red-600 text-xl"></i>
+                </div>
+                <div class="mt-4 text-center">
+                    <h3 class="text-lg font-semibold text-gray-900">Confirmar Eliminación</h3>
+                    <p class="mt-2 text-sm text-gray-500">¿Está seguro que desea eliminar el centro médico <strong id="objectName"></strong>?</p>
+                    <p class="mt-1 text-xs text-gray-400">Esta acción no se puede deshacer y eliminará toda la información relacionada.</p>
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-gray-50 rounded-b-xl border-t border-gray-200">
+                <div class="flex items-center justify-end space-x-3">
+                    <button type="button" onclick="hideDeleteModal()"
+                            class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="button" id="confirmDeleteBtn"
+                            class="px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-lg hover:bg-red-700 transition-colors">
+                        <i class="fas fa-trash mr-2"></i>
+                        Eliminar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Google Maps Script (Async Loading) - Solo si hay API key -->
+<script th:if="${!useOpenStreetMapOnly}" th:src="'https://maps.googleapis.com/maps/api/js?key=' + ${googleMapsApiKey} + '&libraries=places&loading=async&callback=initializeGoogleMaps'" async defer onerror="handleGoogleMapsError()"></script>
+
+<!-- Leaflet (OpenStreetMap) Fallback -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.inputmask/5.0.9/jquery.inputmask.min.js"></script>
+
+<script>
+    // Variables globales para mapas
+    let map;
+    let marker;
+    let geocoder;
+    let isGoogleMapsLoaded = false;
+    let mapInitialized = false;
+    let useGoogleMaps = /*[[${!useOpenStreetMapOnly}]]*/ true;
+    let leafletMap = null;
+    let searchMarkers = []; // Para almacenar múltiples marcadores de búsqueda
+    let selectedLocation = null; // Ubicación seleccionada actualmente
+
+    // Callback para la carga asíncrona de Google Maps
+    function initializeGoogleMaps() {
+        console.log('Google Maps API loaded successfully');
+        isGoogleMapsLoaded = true;
+    }
+    
+    // Manejar errores de carga de Google Maps
+    function handleGoogleMapsError() {
+        console.log('Google Maps failed to load, using OpenStreetMap fallback');
+        useGoogleMaps = false;
+        showToast('Usando mapa alternativo (OpenStreetMap)', 'info');
+    }
+
+    // Inicializar el mapa (Google Maps o OpenStreetMap)
+    function initMap() {
+        if (mapInitialized) return; // Evitar inicialización múltiple
+        
+        try {
+            if (!useGoogleMaps || !isGoogleMapsLoaded || typeof google === 'undefined') {
+                // Usar OpenStreetMap como fallback
+                initLeafletMap();
+                return;
+            }
+
+            // Coordenadas por defecto (centro de Santo Domingo)
+            const defaultLocation = { lat: 18.4861, lng: -69.9312 };
+            
+            // Crear el mapa
+            map = new google.maps.Map(document.getElementById('map'), {
+                zoom: 12,
+                center: defaultLocation,
+                mapTypeId: 'roadmap',
+                mapId: 'DEMO_MAP_ID' // Requerido para AdvancedMarkerElement
+            });
+            
+            // Inicializar el geocoder
+            geocoder = new google.maps.Geocoder();
+            
+            // Agregar listener para clicks en el mapa
+            map.addListener('click', function(event) {
+                // Limpiar marcadores de búsqueda al hacer clic directo en el mapa
+                clearSearchMarkers();
+                placeMarkerAndUpdateAddress(event.latLng);
+            });
+            
+            // Crear marcador usando AdvancedMarkerElement (nuevo)
+            if (google.maps.marker && google.maps.marker.AdvancedMarkerElement) {
+                marker = new google.maps.marker.AdvancedMarkerElement({
+                    position: defaultLocation,
+                    map: map,
+                    gmpDraggable: true
+                });
+                
+                // Listener para cuando se arrastra el marcador
+                marker.addListener('dragend', function(event) {
+                    updateAddress(event.latLng);
+                });
+            } else {
+                // Fallback al marcador clásico si AdvancedMarkerElement no está disponible
+                marker = new google.maps.Marker({
+                    position: defaultLocation,
+                    map: map,
+                    draggable: true
+                });
+                
+                marker.addListener('dragend', function(event) {
+                    updateAddress(event.latLng);
+                });
+            }
+            
+            mapInitialized = true;
+            hideMapError();
+            
+        } catch (error) {
+            console.error('Error initializing Google Maps:', error);
+            useGoogleMaps = false;
+            initLeafletMap();
+        }
+    }
+    
+    // Inicializar mapa de OpenStreetMap (Leaflet) como fallback
+    function initLeafletMap() {
+        try {
+            const defaultLocation = [18.4861, -69.9312]; // [lat, lng] para Leaflet
+            
+            // Limpiar el contenedor del mapa
+            const mapDiv = document.getElementById('map');
+            mapDiv.innerHTML = '';
+            
+            // Crear el mapa de Leaflet
+            leafletMap = L.map('map').setView(defaultLocation, 12);
+            
+            // Agregar tiles de OpenStreetMap
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '© <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            }).addTo(leafletMap);
+            
+            // Crear marcador inicial
+            marker = L.marker(defaultLocation, {draggable: true}).addTo(leafletMap);
+            
+            // Event listeners para Leaflet
+            leafletMap.on('click', function(e) {
+                const latLng = e.latlng;
+                // Limpiar marcadores de búsqueda al hacer clic directo en el mapa
+                clearSearchMarkers();
+                marker.setLatLng(latLng);
+                updateAddressLeaflet(latLng);
+            });
+            
+            marker.on('dragend', function(e) {
+                const latLng = e.target.getLatLng();
+                updateAddressLeaflet(latLng);
+            });
+            
+            mapInitialized = true;
+            hideMapError();
+            
+        } catch (error) {
+            console.error('Error initializing Leaflet map:', error);
+            showMapError('Error al inicializar el mapa alternativo.');
+        }
+    }
+    
+    // Mostrar error en el mapa
+    function showMapError(message) {
+        const mapDiv = document.getElementById('map');
+        mapDiv.innerHTML = `
+            <div class="flex items-center justify-center h-full bg-gray-100 text-gray-600 rounded-lg border-2 border-dashed border-gray-300">
+                <div class="text-center p-4">
+                    <i class="fas fa-map-marked-alt text-3xl mb-2"></i>
+                    <p class="text-sm font-medium mb-2">Mapa no disponible</p>
+                    <p class="text-xs mb-2">${message}</p>
+                    <p class="text-xs text-gray-500 mb-3">Puede ingresar las coordenadas manualmente en formato: latitud,longitud</p>
+                    <button onclick="retryMapInit()" class="mt-3 px-3 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700">
+                        Reintentar
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+    
+    // Ocultar mensaje de error
+    function hideMapError() {
+        // El mapa se renderizará automáticamente al inicializarse correctamente
+    }
+    
+    // Reintentar inicialización del mapa
+    function retryMapInit() {
+        mapInitialized = false;
+        // Limpiar el contenedor del mapa
+        const mapDiv = document.getElementById('map');
+        mapDiv.innerHTML = '';
+        // Intentar inicializar nuevamente
+        initMap();
+    }
+    
+    // Actualizar dirección para Leaflet (usando Nominatim)
+    function updateAddressLeaflet(latLng) {
+        // Actualizar campo de coordenadas
+        document.getElementById('coordenadas').value = latLng.lat + ',' + latLng.lng;
+        
+        // Usar Nominatim para geocodificación inversa
+        const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latLng.lat}&lon=${latLng.lng}&zoom=18&addressdetails=1`;
+        
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                if (data && data.display_name) {
+                    document.getElementById('direccion').value = data.display_name;
+                } else {
+                    showToast('No se pudo obtener la dirección automáticamente. Puede ingresarla manualmente.', 'warning');
+                }
+            })
+            .catch(error => {
+                console.error('Error in reverse geocoding:', error);
+                showToast('No se pudo obtener la dirección automáticamente. Puede ingresarla manualmente.', 'warning');
+            });
+    }
+    
+    // Colocar marcador y actualizar dirección
+    function placeMarkerAndUpdateAddress(location) {
+        if (!marker) return;
+        
+        console.log('Moving marker to:', location); // Debug
+        
+        if (useGoogleMaps && leafletMap === null) {
+            // Google Maps
+            try {
+                if (marker instanceof google.maps.marker.AdvancedMarkerElement) {
+                    // Para AdvancedMarkerElement
+                    marker.position = location;
+                    console.log('Updated AdvancedMarkerElement position');
+                } else if (marker.setPosition) {
+                    // Para Marker clásico
+                    marker.setPosition(location);
+                    console.log('Updated classic Marker position');
+                }
+            } catch (error) {
+                console.error('Error updating marker position:', error);
+                // Fallback: recrear el marcador en la nueva posición
+                if (map) {
+                    marker.setMap(null); // Remover marcador actual
+                    marker = new google.maps.Marker({
+                        position: location,
+                        map: map,
+                        draggable: true
+                    });
+                    
+                    // Re-agregar listener de arrastre
+                    marker.addListener('dragend', function(event) {
+                        updateAddress(event.latLng);
+                    });
+                }
+            }
+            updateAddress(location);
+        } else {
+            // Leaflet
+            marker.setLatLng([location.lat(), location.lng()]);
+            updateAddressLeaflet({lat: location.lat(), lng: location.lng()});
+        }
+    }
+    
+    // Actualizar dirección basada en coordenadas
+    function updateAddress(location) {
+        // Actualizar campo de coordenadas
+        document.getElementById('coordenadas').value = location.lat() + ',' + location.lng();
+        
+        // Geocodificación inversa para obtener la dirección
+        if (geocoder) {
+            geocoder.geocode({ location: location }, function(results, status) {
+                if (status === 'OK') {
+                    if (results[0]) {
+                        // Actualizar el campo de dirección
+                        document.getElementById('direccion').value = results[0].formatted_address;
+                    } else {
+                        console.log('No se encontraron resultados para estas coordenadas');
+                    }
+                } else {
+                    console.log('Error en geocodificación: ' + status);
+                    // En caso de error, permitir edición manual
+                    showToast('No se pudo obtener la dirección automáticamente. Puede ingresarla manualmente.', 'warning');
+                }
+            });
+        }
+    }
+    
+    // Función para limpiar la búsqueda
+    function clearSearch() {
+        document.getElementById('direccion').value = '';
+        document.getElementById('clearSearchBtn').classList.add('hidden');
+        document.getElementById('direccion').focus();
+        
+        // Limpiar marcadores de búsqueda múltiple
+        clearSearchMarkers();
+    }
+    
+    // Función para limpiar marcadores de búsqueda múltiple
+    function clearSearchMarkers() {
+        if (useGoogleMaps && map && leafletMap === null) {
+            // Google Maps
+            searchMarkers.forEach(marker => {
+                marker.setMap(null);
+            });
+        } else if (leafletMap) {
+            // Leaflet
+            searchMarkers.forEach(marker => {
+                leafletMap.removeLayer(marker);
+            });
+        }
+        searchMarkers = [];
+    }
+    
+    // Función para buscar desde el campo de búsqueda principal
+    function searchLocationFromInput() {
+        const searchQuery = document.getElementById('direccion').value.trim();
+        if (!searchQuery) {
+            showToast('Por favor, ingrese una ubicación para buscar.', 'warning');
+            return;
+        }
+        
+        // Limpiar marcadores de búsqueda anteriores
+        clearSearchMarkers();
+        
+        // Mostrar indicador de carga
+        const searchBtn = document.getElementById('searchLocationBtn');
+        const originalContent = searchBtn.innerHTML;
+        searchBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Buscando...</span>';
+        searchBtn.disabled = true;
+        
+        if (useGoogleMaps && geocoder && leafletMap === null) {
+            // Usar Google Maps Geocoding para múltiples resultados
+            geocoder.geocode({ 
+                address: searchQuery,
+                region: 'DO' // Limitar a República Dominicana para obtener más resultados locales
+            }, function(results, status) {
+                console.log('Google Maps results:', results.length, results); // Debug
+                
+                if (status === 'OK') {
+                    // Para términos genéricos, siempre buscar múltiples resultados aunque solo haya uno
+                    const genericTerms = ['hospital', 'centro medico', 'centro médico', 'clinica', 'clínica', 'consultorio', 'policlinica', 'policlínica'];
+                    const isGenericSearch = genericTerms.some(term => searchQuery.toLowerCase().includes(term));
+                    
+                    if (results.length === 1 && !isGenericSearch) {
+                        // Solo un resultado y no es búsqueda genérica - comportamiento normal
+                        console.log('Single specific result found');
+                        handleSingleSearchResult(results[0]);
+                    } else if (results.length >= 1) {
+                        // Múltiples resultados O búsqueda genérica - mostrar todos los marcadores
+                        console.log('Multiple results found or generic search:', results.length);
+                        
+                        // Si es búsqueda genérica con pocos resultados, hacer búsqueda adicional con Places API
+                        if (isGenericSearch && results.length < 5) {
+                            console.log('Generic search detected, using Places API for more results');
+                            showToast('🔍 Búsqueda genérica detectada.\n\nBuscando más ubicaciones usando Places API...', 'info');
+                            searchWithPlacesAPI(searchQuery, results, searchBtn, originalContent);
+                        } else {
+                            handleMultipleSearchResults(results, searchQuery);
+                        }
+                    } else {
+                        showToast('No se encontraron resultados para la búsqueda.', 'warning');
+                    }
+                } else {
+                    console.error('Geocoding failed:', status);
+                    showToast('No se pudo encontrar la ubicación: ' + status, 'error');
+                }
+                
+                // Restaurar botón
+                searchBtn.innerHTML = originalContent;
+                searchBtn.disabled = false;
+            });
+        } else {
+            // Usar Nominatim para búsqueda con Leaflet (múltiples resultados)
+            searchLocationWithNominatim(searchQuery, searchBtn, originalContent, true);
+        }
+    }
+    
+    // Manejar un solo resultado de búsqueda
+    function handleSingleSearchResult(result) {
+        const location = result.geometry.location;
+        map.setCenter(location);
+        map.setZoom(16);
+        
+        // Usar la función centralizada para mover el marcador y actualizar coordenadas
+        placeMarkerAndUpdateAddress(location);
+        
+        // Actualizar campo de dirección con la dirección formateada
+        document.getElementById('direccion').value = result.formatted_address;
+        
+        showToast('✅ ¡Ubicación encontrada!\n\nVerifique la posición en el mapa y ajuste si es necesario.', 'success');
+    }
+    
+    // Manejar múltiples resultados de búsqueda
+    function handleMultipleSearchResults(results, originalQuery) {
+        console.log('Handling multiple results:', results);
+        
+        try {
+            // Calcular bounds para mostrar todos los resultados
+            const bounds = new google.maps.LatLngBounds();
+            
+            // Crear marcadores para cada resultado
+            results.forEach((result, index) => {
+                console.log(`Creating marker ${index + 1}:`, result.formatted_address);
+                
+                const location = result.geometry.location;
+                bounds.extend(location);
+                
+                // Crear marcador con ícono diferente para distinguir de la selección final
+                const searchMarker = new google.maps.Marker({
+                    position: location,
+                    map: map,
+                    title: result.formatted_address,
+                    label: (index + 1).toString(),
+                    icon: {
+                        url: 'https://maps.google.com/mapfiles/ms/icons/blue-dot.png',
+                        scaledSize: new google.maps.Size(32, 32)
+                    },
+                    zIndex: 1000 + index
+                });
+                
+                // Agregar listener para seleccionar este resultado
+                searchMarker.addListener('click', function() {
+                    console.log('Search marker clicked:', index + 1);
+                    selectSearchResult(result, location);
+                });
+                
+                searchMarkers.push(searchMarker);
+            });
+            
+            console.log('Created', searchMarkers.length, 'search markers');
+            
+            // Ajustar el mapa para mostrar todos los resultados
+            map.fitBounds(bounds);
+            
+            // Añadir padding para mejor visualización
+            if (bounds.getNorthEast().equals(bounds.getSouthWest())) {
+                map.setZoom(15);
+            }
+            
+            // Limpiar el campo de búsqueda como solicitado
+            document.getElementById('direccion').value = '';
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+            
+            const message = `🔍 Encontradas ${results.length} ubicaciones para "${originalQuery}".
+
+Haga clic en un marcador azul numerado (1-${results.length}) para seleccionar la ubicación exacta.
+
+💡 Tip: También puede hacer clic directamente en el mapa para ubicación manual.`;
+            showToast(message, 'info');
+            
+        } catch (error) {
+            console.error('Error in handleMultipleSearchResults:', error);
+            showToast('Error al mostrar múltiples resultados. Intente nuevamente.', 'error');
+        }
+    }
+    
+    // Buscar con Places API para obtener más resultados
+    function searchWithPlacesAPI(query, existingResults, searchBtn, originalContent) {
+        console.log('Using Places API for more results');
+        
+        // Configurar búsqueda de Places
+        const request = {
+            query: query,
+            location: new google.maps.LatLng(18.4861, -69.9312), // Centro de Santo Domingo
+            radius: 50000, // 50km de radio
+            region: 'DO'
+        };
+        
+        const service = new google.maps.places.PlacesService(map);
+        
+        service.textSearch(request, function(placesResults, status) {
+            console.log('Places API results:', placesResults?.length || 0, status);
+            
+            if (status === google.maps.places.PlacesServiceStatus.OK && placesResults) {
+                // Combinar resultados de Geocoding y Places
+                const combinedResults = [...existingResults];
+                
+                // Agregar lugares de Places API (hasta 10 resultados máximo)
+                placesResults.slice(0, 10).forEach(place => {
+                    if (place.geometry && place.geometry.location) {
+                        // Convertir Place a formato similar a Geocoding result
+                        const fakeResult = {
+                            geometry: {
+                                location: place.geometry.location
+                            },
+                            formatted_address: place.formatted_address || place.name,
+                            place_id: place.place_id,
+                            name: place.name
+                        };
+                        combinedResults.push(fakeResult);
+                    }
+                });
+                
+                console.log('Combined results:', combinedResults.length);
+                handleMultipleSearchResults(combinedResults, query);
+            } else {
+                // Si Places API falla, usar solo los resultados de Geocoding
+                console.log('Places API failed, using geocoding results only');
+                handleMultipleSearchResults(existingResults, query);
+            }
+        });
+    }
+    
+    // Seleccionar un resultado específico de la búsqueda múltiple
+    function selectSearchResult(result, location) {
+        console.log('Selecting search result:', result);
+        
+        // Centrar en la ubicación seleccionada
+        map.setCenter(location);
+        map.setZoom(18);
+        
+        // Mover el marcador principal a esta ubicación
+        placeMarkerAndUpdateAddress(location);
+        
+        // Actualizar el campo de dirección
+        const address = result.formatted_address || result.name || 'Ubicación seleccionada';
+        document.getElementById('direccion').value = address;
+        
+        // Limpiar marcadores de búsqueda
+        clearSearchMarkers();
+        
+        showToast('🎯 ¡Ubicación seleccionada correctamente!\n\nLa dirección y coordenadas se han actualizado.', 'success');
+    }
+    
+    // Función para buscar dirección (mantener compatibilidad)
+    function searchAddress() {
+        // Simplemente ejecutar búsqueda con el campo unificado
+        searchLocationFromInput();
+    }
+    
+    // Búsqueda de direcciones usando Nominatim (para Leaflet)
+    function searchLocationWithNominatim(searchQuery, searchBtn, originalContent, multipleResults = false) {
+        const limit = multipleResults ? 10 : 1; // Obtener hasta 10 resultados si se solicita múltiples
+        const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&limit=${limit}&countrycodes=DO`;
+        
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                if (data && data.length > 0) {
+                    if (data.length === 1 || !multipleResults) {
+                        // Un solo resultado o modo simple
+                        handleSingleNominatimResult(data[0]);
+                    } else {
+                        // Múltiples resultados
+                        handleMultipleNominatimResults(data, searchQuery);
+                    }
+                } else {
+                    showToast('No se pudo encontrar la ubicación especificada. Intente con otro término.', 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error searching location:', error);
+                showToast('Error al buscar la ubicación. Verifique su conexión.', 'error');
+            })
+            .finally(() => {
+                // Restaurar botón
+                if (searchBtn && originalContent) {
+                    searchBtn.innerHTML = originalContent;
+                    searchBtn.disabled = false;
+                }
+            });
+    }
+    
+    // Manejar un solo resultado de Nominatim
+    function handleSingleNominatimResult(result) {
+        const lat = parseFloat(result.lat);
+        const lon = parseFloat(result.lon);
+        
+        // Centrar el mapa y mover el marcador
+        leafletMap.setView([lat, lon], 16);
+        marker.setLatLng([lat, lon]);
+        
+        // Actualizar campos
+        document.getElementById('coordenadas').value = lat + ',' + lon;
+        document.getElementById('direccion').value = result.display_name;
+        
+        showToast('✅ ¡Ubicación encontrada!\n\nVerifique la posición en el mapa y ajuste si es necesario.', 'success');
+    }
+    
+    // Manejar múltiples resultados de Nominatim (Leaflet)
+    function handleMultipleNominatimResults(results, originalQuery) {
+        // Crear grupo de marcadores para calcular bounds
+        const group = new L.featureGroup();
+        
+        // Crear marcadores para cada resultado
+        results.forEach((result, index) => {
+            const lat = parseFloat(result.lat);
+            const lon = parseFloat(result.lon);
+            
+            // Crear marcador con ícono azul y número
+            const searchMarker = L.marker([lat, lon], {
+                icon: L.divIcon({
+                    className: 'custom-marker-blue',
+                    html: `<div style="background-color: #007cba; color: white; border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; font-weight: bold; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);">${index + 1}</div>`,
+                    iconSize: [30, 30],
+                    iconAnchor: [15, 15]
+                })
+            });
+            
+            // Agregar popup con información
+            searchMarker.bindPopup(`
+                <div style="max-width: 200px;">
+                    <strong>Opción ${index + 1}</strong><br>
+                    ${result.display_name}<br>
+                    <button onclick="selectNominatimResult(${lat}, ${lon}, '${result.display_name.replace(/'/g, "\\'")}', ${index})" 
+                            style="background: #007cba; color: white; border: none; padding: 5px 10px; border-radius: 3px; margin-top: 5px; cursor: pointer;">
+                        Seleccionar esta ubicación
+                    </button>
+                </div>
+            `);
+            
+            // Agregar listener para seleccionar al hacer clic
+            searchMarker.on('click', function() {
+                selectNominatimResult(lat, lon, result.display_name, index);
+            });
+            
+            leafletMap.addLayer(searchMarker);
+            group.addLayer(searchMarker);
+            searchMarkers.push(searchMarker);
+        });
+        
+        // Ajustar vista para mostrar todos los marcadores
+        leafletMap.fitBounds(group.getBounds(), {padding: [20, 20]});
+        
+        // Limpiar el campo de búsqueda como solicitado
+        document.getElementById('direccion').value = '';
+        document.getElementById('clearSearchBtn').classList.add('hidden');
+        
+        const message = `Encontradas ${results.length} ubicaciones para "${originalQuery}".
+
+Haga clic en un marcador azul numerado (1-${results.length}) para seleccionar la ubicación exacta.
+
+💡 Tip: También puede hacer clic directamente en el mapa para ubicación manual.`;
+        showToast(message, 'info');
+    }
+    
+    // Seleccionar un resultado específico de Nominatim
+    function selectNominatimResult(lat, lon, displayName, index) {
+        // Centrar en la ubicación seleccionada
+        leafletMap.setView([lat, lon], 18);
+        
+        // Mover el marcador principal a esta ubicación
+        marker.setLatLng([lat, lon]);
+        
+        // Actualizar campos
+        document.getElementById('coordenadas').value = lat + ',' + lon;
+        document.getElementById('direccion').value = displayName;
+        
+        // Limpiar marcadores de búsqueda
+        clearSearchMarkers();
+        
+        showToast('¡Ubicación seleccionada correctamente!\n\nLa dirección y coordenadas se han actualizado.', 'success');
+    }
+    
+    // Función de compatibilidad para búsquedas con Nominatim (mantener para compatibilidad)
+    function searchAddressWithNominatim(address) {
+        searchLocationWithNominatim(address, null, null);
+    }
+    
+    // Función para mostrar notificaciones apiladas
+    function showToast(message, type = 'info') {
+        const colors = {
+            success: 'bg-green-100 text-green-800 border-green-200',
+            error: 'bg-red-100 text-red-800 border-red-200',
+            warning: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+            info: 'bg-blue-100 text-blue-800 border-blue-200'
+        };
+        
+        const icon = {
+            success: 'check-circle',
+            error: 'exclamation-circle',
+            warning: 'exclamation-triangle',
+            info: 'info-circle'
+        };
+        
+        // Calcular posición basada en notificaciones existentes
+        const existingToasts = document.querySelectorAll('.toast-notification');
+        let topPosition = 80; // Posición inicial (top-20 = 80px)
+        
+        existingToasts.forEach(existingToast => {
+            const rect = existingToast.getBoundingClientRect();
+            topPosition += rect.height + 12; // 12px de espacio entre notificaciones
+        });
+        
+        const toast = document.createElement('div');
+        // Detectar dispositivos móviles para ajustar el diseño
+        const isMobile = window.innerWidth <= 768;
+        const rightPosition = isMobile ? '1rem' : '1.5rem';
+        const horizontalPadding = isMobile ? '0.75rem' : '1rem';
+        
+        toast.className = `fixed rounded-lg border ${colors[type]} shadow-lg z-50 toast-notification`;
+        toast.style.cssText = `
+            top: ${topPosition}px;
+            right: ${rightPosition};
+            max-width: min(384px, calc(100vw - 2rem));
+            min-width: min(280px, calc(100vw - 2rem));
+            padding: 0.75rem ${horizontalPadding};
+            word-wrap: break-word;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        `;
+        
+        toast.innerHTML = `
+            <div class="flex items-start space-x-3">
+                <div class="flex-shrink-0 mt-0.5">
+                    <i class="fas fa-${icon[type]} text-base"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-medium leading-relaxed whitespace-pre-wrap break-words">${message}</p>
+                </div>
+                <button onclick="closeToast(this)" class="flex-shrink-0 ml-1 text-gray-400 hover:text-gray-600 focus:outline-none transition-colors" title="Cerrar notificación">
+                    <i class="fas fa-times text-xs opacity-60 hover:opacity-100"></i>
+                </button>
+            </div>
+        `;
+        
+        document.body.appendChild(toast);
+        
+        // Animar entrada
+        requestAnimationFrame(() => {
+            toast.style.opacity = '1';
+            toast.style.transform = 'translateX(0)';
+        });
+        
+        // Auto-ocultar después de tiempo variable según el tipo
+        const duration = type === 'error' ? 6000 : type === 'info' ? 5000 : 4000;
+        
+        setTimeout(() => {
+            closeToast(toast);
+        }, duration);
+    }
+    
+    // Función para cerrar una notificación específica
+    function closeToast(toastElement) {
+        if (typeof toastElement === 'object' && toastElement.parentNode) {
+            const toast = toastElement.closest('.toast-notification');
+            if (toast) {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => {
+                    if (document.body.contains(toast)) {
+                        document.body.removeChild(toast);
+                        repositionToasts();
+                    }
+                }, 300);
+            }
+        } else {
+            // Si se pasa el botón de cerrar
+            const toast = toastElement.closest('.toast-notification');
+            if (toast) {
+                closeToast(toast);
+            }
+        }
+    }
+    
+    // Reposicionar notificaciones después de cerrar una
+    function repositionToasts() {
+        const toasts = document.querySelectorAll('.toast-notification');
+        let currentTop = 80;
+        
+        toasts.forEach(toast => {
+            toast.style.top = currentTop + 'px';
+            const rect = toast.getBoundingClientRect();
+            currentTop += rect.height + 12;
+        });
+    }
+    
+    // Manejar entrada manual de coordenadas
+    function handleManualCoordinates() {
+        const coordenadas = document.getElementById('coordenadas').value.trim();
+        if (!coordenadas) return;
+        
+        // Validar formato básico (lat,lng) - validación más flexible
+        const coords = coordenadas.split(',');
+        if (coords.length !== 2) {
+            showToast('Formato incorrecto.\n\nUse el formato: latitud,longitud\nEjemplo: 19.4361409,-70.6610997', 'error');
+            return;
+        }
+        
+        const lat = parseFloat(coords[0].trim());
+        const lng = parseFloat(coords[1].trim());
+        
+        if (isNaN(lat) || isNaN(lng)) {
+            showToast('Coordenadas inválidas.\n\nDeben ser números válidos.\nEjemplo: 19.4361409,-70.6610997', 'error');
+            return;
+        }
+        
+        // Validar rangos geográficos válidos pero más permisivos
+        if (lat < -90 || lat > 90) {
+            showToast('Latitud debe estar entre -90 y 90 grados. Valor actual: ' + lat, 'error');
+            return;
+        }
+        
+        if (lng < -180 || lng > 180) {
+            showToast('Longitud debe estar entre -180 y 180 grados. Valor actual: ' + lng, 'error');
+            return;
+        }
+        
+        console.log('Coordinates validated successfully:', lat, lng);
+        
+        // Si el mapa está disponible, centrar en las coordenadas
+        if (mapInitialized) {
+            if (useGoogleMaps && map && leafletMap === null) {
+                const location = new google.maps.LatLng(lat, lng);
+                map.setCenter(location);
+                
+                // Usar la función centralizada para mover el marcador
+                placeMarkerAndUpdateAddress(location);
+                showToast('Mapa centrado en las coordenadas especificadas.\n\nUbicación actualizada correctamente.', 'success');
+            } else if (leafletMap) {
+                leafletMap.setView([lat, lng], 16);
+                marker.setLatLng([lat, lng]);
+                showToast('Mapa centrado en las coordenadas especificadas.\n\nUbicación actualizada correctamente.', 'success');
+            }
+        }
+    }
+    
+    // Inicializar el mapa cuando se abre el modal
+    function openModal() {
+        document.getElementById('centroModal').classList.remove('hidden');
+        
+        // Limpiar formulario
+        document.getElementById('direccion').value = '';
+        document.getElementById('coordenadas').value = '';
+        
+        // Limpiar marcadores de búsqueda
+        clearSearchMarkers();
+        
+        // Configurar listeners para el campo de búsqueda/dirección
+        const searchInput = document.getElementById('direccion');
+        const clearBtn = document.getElementById('clearSearchBtn');
+        
+        // Listener para Enter
+        searchInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                searchLocationFromInput();
+            }
+        });
+        
+        // Listener para mostrar/ocultar botón de limpiar
+        searchInput.addEventListener('input', function() {
+            if (this.value.trim().length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+        });
+        
+        // Agregar listener para coordenadas manuales
+        const coordenadasInput = document.getElementById('coordenadas');
+        coordenadasInput.addEventListener('blur', handleManualCoordinates);
+        coordenadasInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleManualCoordinates();
+            }
+        });
+        
+        // Auto-focus en el campo de búsqueda para mejor UX
+        setTimeout(function() {
+            searchInput.focus();
+        }, 300);
+        
+        // Inicializar mapa después de un pequeño delay
+        setTimeout(function() {
+            initMap();
+        }, 200);
+    }
+    
+
+    
+    // Hacer las funciones globales para callbacks y eventos
+    window.initializeGoogleMaps = initializeGoogleMaps;
+    window.selectNominatimResult = selectNominatimResult;
+    window.closeToast = closeToast;
+</script>
+
+<script>
+    // openModal function moved above with Google Maps integration
+
+    function closeModal() {
+        document.getElementById('centroModal').classList.add('hidden');
+        
+        // Restablecer el formulario al modo "crear"
+        const $form = $('#centroModal form');
+        $form.attr('action', '/centros-medicos/crear');
+        $('#centroModal h3').text('Nuevo Centro Médico');
+        $('#centroModal button[type="submit"]').html('<i class="fas fa-plus mr-2"></i>Crear Centro Médico');
+        
+        // Limpiar todos los campos del formulario
+        $form[0].reset();
+        document.getElementById('direccion').value = '';
+        document.getElementById('coordenadas').value = '';
+        document.getElementById('clearSearchBtn').classList.add('hidden');
+        
+        // Limpiar marcadores de búsqueda
+        clearSearchMarkers();
+        
+        // Reset mapa si está inicializado
+        if (mapInitialized) {
+            mapInitialized = false;
+        }
+    }
+
+    $(document).ready(function () {
+        $('#telefono').inputmask('(999)-999-9999');
+        $('#rnc').inputmask('999-99999999-9');
+
+        // Filter dropdown functionality
+        $('#filterDropdown').click(function (e) {
+            e.stopPropagation();
+            $('#filterDropdownContent').toggleClass('hidden');
+        });
+
+        // Close dropdown when clicking outside
+        $(document).click(function (e) {
+            if (!$(e.target).closest('#filterDropdown, #filterDropdownContent').length) {
+                $('#filterDropdownContent').addClass('hidden');
+            }
+        });
+
+        // Prevent dropdown from closing when clicking inside it
+        $('#filterDropdownContent').click(function (e) {
+            e.stopPropagation();
+        });
+
+        // Clear filters functionality
+        $('#filterDropdownContent').on('click', 'button:contains("Limpiar")', function (e) {
+            e.preventDefault();
+            // Reset select to first option
+            $('#filterDropdownContent select').prop('selectedIndex', 0);
+            // Clear date inputs
+            $('#filterDropdownContent input[type="date"]').val('');
+            // Apply cleared filters
+            applyFilters();
+            // Show success message
+            showFilterMessage('Filtros limpiados correctamente', 'success');
+        });
+
+        // Apply filters functionality
+        $('#filterDropdownContent').on('click', 'button:contains("Aplicar")', function (e) {
+            e.preventDefault();
+            applyFilters();
+            // Close dropdown after applying
+            $('#filterDropdownContent').addClass('hidden');
+            // Show success message
+            showFilterMessage('Filtros aplicados correctamente', 'success');
+        });
+
+        // Function to apply filters to the table
+        function applyFilters() {
+            const tipoFilter = $('#filterDropdownContent select').val();
+            const fechaDesde = $('#filterDropdownContent input[type="date"]:eq(0)').val();
+            const fechaHasta = $('#filterDropdownContent input[type="date"]:eq(1)').val();
+
+            // Show/hide table rows based on filters
+            $('tbody tr').each(function () {
+                let showRow = true;
+                const $row = $(this);
+
+                // Skip empty state row
+                if ($row.find('td[colspan]').length > 0) {
+                    return;
+                }
+
+                // Check tipo filter
+                if (tipoFilter && tipoFilter !== '') {
+                    const nombreText = $row.find('td:eq(0)').text().toLowerCase();
+                    if (!nombreText.includes(tipoFilter.toLowerCase())) {
+                        showRow = false;
+                    }
+                }
+
+                // Show or hide the row
+                if (showRow) {
+                    $row.show();
+                } else {
+                    $row.hide();
+                }
+            });
+
+            // Update visible count
+            updateVisibleCount();
+        }
+
+        // Function to update visible count
+        function updateVisibleCount() {
+            const visibleRows = $('tbody tr:visible').not(':has(td[colspan])').length;
+            const totalRows = $('tbody tr').not(':has(td[colspan])').length;
+
+            // Update stats if needed
+            console.log(`Mostrando ${visibleRows} de ${totalRows} centros médicos`);
+        }
+
+        // Function to show filter messages
+        function showFilterMessage(message, type) {
+            // Remove existing messages
+            $('.filter-message').remove();
+
+            // Create message element
+            const messageClass = type === 'success' ? 'bg-green-100 text-green-800 border-green-200' : 'bg-red-100 text-red-800 border-red-200';
+            const messageHtml = `
+                    <div class="filter-message fixed top-20 right-6 px-4 py-2 rounded-lg border ${messageClass} shadow-lg z-50">
+                        <div class="flex items-center space-x-2">
+                            <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i>
+                            <span class="text-sm font-medium">${message}</span>
+                        </div>
+                    </div>
+                `;
+
+            // Add to page
+            $('body').append(messageHtml);
+
+            // Auto remove after 3 seconds
+            setTimeout(() => {
+                $('.filter-message').fadeOut(300, function () {
+                    $(this).remove();
+                });
+            }, 3000);
+        }
+    });
+
+    // Variables para el modal de eliminación
+    let deleteInfo = {};
+
+    // Event listener para botones de eliminar
+    $(document).on('click', '.btn-delete', function() {
+        const $btn = $(this);
+        deleteInfo = {
+            id: $btn.data('object-id'),
+            row: $btn.closest('tr')
+        };
+
+        $('#objectName').text($btn.data('object-nombre'));
+
+        const $modal = $('#deleteModal');
+        const $content = $('#deleteModalContent');
+
+        $modal.removeClass('hidden opacity-0').addClass('opacity-100');
+        void $content[0].offsetWidth;
+        $content.removeClass('opacity-0 scale-95').addClass('opacity-100 scale-100');
+    });
+
+    // Configurar el botón de confirmación
+    $('#confirmDeleteBtn').on('click', function() {
+        onConfirmDelete();
+    });
+
+    // Event listener para botones de editar
+    $(document).on('click', '.btn-edit', function() {
+        const $btn = $(this);
+        const id = $btn.data('id');
+        
+        // Cambiar el modal para modo edición
+        const $form = $('#centroModal form');
+        $form.attr('action', '/centros-medicos/editar/' + id);
+        
+        // Cambiar título y botón
+        $('#centroModal h3').text('Editar Centro Médico');
+        $('#centroModal button[type="submit"]').html('<i class="fas fa-save mr-2"></i>Guardar Cambios');
+        
+        // Llenar los campos con los datos existentes
+        $('#centroModal input[name="nombre"]').val($btn.data('nombre'));
+        $('#centroModal input[name="rnc"]').val($btn.data('rnc'));
+        $('#centroModal input[name="telefono"]').val($btn.data('telefono'));
+        $('#centroModal input[name="direccion"]').val($btn.data('direccion'));
+        $('#centroModal input[name="coordenadas"]').val($btn.data('coordenadas'));
+        
+        // Mostrar botón de limpiar si hay dirección
+        if ($btn.data('direccion')) {
+            $('#clearSearchBtn').removeClass('hidden');
+        }
+        
+        // Abrir el modal
+        openModal();
+        
+        // Si hay coordenadas, centrar el mapa
+        const coordenadas = $btn.data('coordenadas');
+        if (coordenadas && coordenadas.includes(',')) {
+            const coords = coordenadas.split(',');
+            const lat = parseFloat(coords[0].trim());
+            const lng = parseFloat(coords[1].trim());
+            
+            if (!isNaN(lat) && !isNaN(lng)) {
+                // Esperar a que el mapa se inicialice y luego centrar
+                setTimeout(function() {
+                    if (mapInitialized) {
+                        if (useGoogleMaps && map && leafletMap === null) {
+                            const location = new google.maps.LatLng(lat, lng);
+                            map.setCenter(location);
+                            map.setZoom(16);
+                            placeMarkerAndUpdateAddress(location);
+                        } else if (leafletMap) {
+                            leafletMap.setView([lat, lng], 16);
+                            marker.setLatLng([lat, lng]);
+                        }
+                    }
+                }, 500);
+            }
+        }
+    });
+
+    function hideDeleteModal() {
+        const $modal = $('#deleteModal');
+        const $content = $('#deleteModalContent');
+        $content.removeClass('opacity-100 scale-100').addClass('opacity-0 scale-95');
+        $content.one('transitionend', function () {
+            $modal.removeClass('opacity-100').addClass('opacity-0 hidden');
+        });
+    }
+
+    function onConfirmDelete() {
+        const $confirmBtn = $('#confirmDeleteBtn');
+        $confirmBtn
+            .prop('disabled', true)
+            .html('<i class="fas fa-spinner fa-spin mr-2"></i>Eliminando...');
+
+        $.ajax({
+            url: '/centros-medicos/eliminar/' + deleteInfo.id,
+            type: 'DELETE'
+        })
+        .done(function(response) {
+            deleteInfo.row.remove();
+            hideDeleteModal();
+            showToast('Centro médico eliminado correctamente', 'success');
+            
+            // Actualizar estadísticas si es necesario
+            updateStatsAfterDelete();
+        })
+        .fail(function(xhr) {
+            let errorMsg = 'Error al eliminar el centro médico.';
+            
+            if (xhr && xhr.responseText) {
+                try {
+                    const errorResponse = JSON.parse(xhr.responseText);
+                    errorMsg = errorResponse.message || errorResponse.error || xhr.responseText;
+                } catch (e) {
+                    errorMsg = xhr.responseText;
+                }
+            }
+            
+            showToast(errorMsg, 'error');
+            hideDeleteModal();
+        })
+        .always(function() {
+            $confirmBtn
+                .prop('disabled', false)
+                .html('<i class="fas fa-trash mr-2"></i>Eliminar');
+        });
+    }
+
+    function updateStatsAfterDelete() {
+        // Actualizar contador de centros médicos
+        const currentCount = parseInt($('.text-2xl.font-bold.text-gray-900').text()) || 0;
+        $('.text-2xl.font-bold.text-gray-900').text(Math.max(0, currentCount - 1));
+    }
+
+    // Función para mostrar notificaciones
+    function showToast(message, type = 'info') {
+        const colors = {
+            success: 'bg-green-500',
+            error: 'bg-red-500',
+            warning: 'bg-yellow-500',
+            info: 'bg-blue-500'
+        };
+
+        // Remover toast existente
+        $('.toast-notification').remove();
+
+        const toast = $(`
+            <div class="toast-notification fixed top-5 right-5 z-50 max-w-xs w-full px-4 py-3 rounded-lg shadow-lg text-white ${colors[type]} transition-all duration-300 transform translate-y-[-20px] opacity-0">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-medium">${message}</span>
+                    <button onclick="$(this).closest('.toast-notification').remove()" class="ml-2 text-white hover:text-gray-200">
+                        <i class="fas fa-times text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        `);
+
+        $('body').append(toast);
+
+        // Animar entrada
+        setTimeout(() => {
+            toast.removeClass('translate-y-[-20px] opacity-0').addClass('translate-y-0 opacity-100');
+        }, 10);
+
+        // Auto-ocultar después de 4 segundos
+        setTimeout(() => {
+            toast.addClass('translate-y-[-20px] opacity-0');
+            setTimeout(() => toast.remove(), 300);
+        }, 4000);
+    }
+
+</script>
+</body>
+</html> 
